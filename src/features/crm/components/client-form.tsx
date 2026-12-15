@@ -21,7 +21,7 @@ export function ClientForm({ action, members, client, cancelHref }: ClientFormPr
     <form action={formAction} className="space-y-5">
       <FormMessage status={state.status} message={state.message} />
 
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <section className="rounded-2xl border border-line/80 bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
         <h2 className="text-base font-semibold text-strong">Identificação</h2>
         <p className="mt-1 text-sm text-muted">Nome e classificação essenciais para localizar o cadastro.</p>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -53,7 +53,7 @@ export function ClientForm({ action, members, client, cancelHref }: ClientFormPr
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <section className="rounded-2xl border border-line/80 bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
         <h2 className="text-base font-semibold text-strong">Contato</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-2">
           <Field label="Nome do responsável" htmlFor="responsible_name"><input className={inputClassName} id="responsible_name" name="responsible_name" defaultValue={client?.responsible_name ?? ""} maxLength={160} /></Field>
@@ -65,7 +65,7 @@ export function ClientForm({ action, members, client, cancelHref }: ClientFormPr
         </div>
       </section>
 
-      <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+      <section className="rounded-2xl border border-line/80 bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
         <h2 className="text-base font-semibold text-strong">Perfil e localização</h2>
         <div className="mt-5 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
           <Field label="Segmento" htmlFor="segment"><input className={inputClassName} id="segment" name="segment" defaultValue={client?.segment ?? ""} maxLength={120} /></Field>
@@ -78,7 +78,7 @@ export function ClientForm({ action, members, client, cancelHref }: ClientFormPr
         </div>
       </section>
 
-      <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+      <div className="flex flex-col-reverse gap-3 rounded-2xl border border-line/80 bg-surface/85 p-3 shadow-[var(--shadow-sm)] backdrop-blur-xl sm:flex-row sm:justify-end">
         <Link href={cancelHref} className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-surface px-5 text-sm font-semibold text-muted hover:bg-soft">Cancelar</Link>
         <button type="submit" disabled={pending} className="inline-flex h-11 items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:cursor-wait disabled:opacity-60">
           {pending ? "Salvando..." : client ? "Salvar alterações" : "Cadastrar cliente"}

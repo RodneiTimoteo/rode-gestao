@@ -1,15 +1,33 @@
 "use client";
 
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useSyncExternalStore } from "react";
 
 export type ThemePreference = "light" | "dark" | "system";
 type ThemeContextValue = { theme: ThemePreference; setTheme: (theme: ThemePreference) => void };
 const ThemeContext = createContext<ThemeContextValue | null>(null);
+const THEME_STORAGE_KEY = "rode-theme";
+const THEME_CHANGE_EVENT = "rode-theme-change";
 
 function readTheme(): ThemePreference {
   if (typeof window === "undefined") return "system";
-  const saved = window.localStorage.getItem("rode-theme");
+  const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
   return saved === "light" || saved === "dark" || saved === "system" ? saved : "system";
+}
+
+function getServerTheme(): ThemePreference {
+  return "system";
+}
+
+function subscribeTheme(onStoreChange: () => void) {
+  function handleStorage(event: StorageEvent) {
+    if (event.key === THEME_STORAGE_KEY) onStoreChange();
+  }
+  window.addEventListener("storage", handleStorage);
+  window.addEventListener(THEME_CHANGE_EVENT, onStoreChange);
+  return () => {
+    window.removeEventListener("storage", handleStorage);
+    window.removeEventListener(THEME_CHANGE_EVENT, onStoreChange);
+  };
 }
 
 function applyTheme(theme: ThemePreference) {
@@ -18,7 +36,7 @@ function applyTheme(theme: ThemePreference) {
 }
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<ThemePreference>(readTheme);
+  const theme = useSyncExternalStore(subscribeTheme, readTheme, getServerTheme);
 
   useEffect(() => {
     applyTheme(theme);
@@ -29,9 +47,9 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   }, [theme]);
 
   function setTheme(value: ThemePreference) {
-    window.localStorage.setItem("rode-theme", value);
+    window.localStorage.setItem(THEME_STORAGE_KEY, value);
     applyTheme(value);
-    setThemeState(value);
+    window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
   }
 
   return <ThemeContext.Provider value={{ theme, setTheme }}>{children}</ThemeContext.Provider>;

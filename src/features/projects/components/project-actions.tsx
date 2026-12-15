@@ -60,7 +60,7 @@ function StatusForm({ currentStatus, status, action }: { currentStatus: ProjectS
           }
           confirmed.current = false;
         }}
-        className={needsReason ? "rounded-xl border border-line bg-soft/40 p-3 sm:col-span-2" : "h-full"}
+        className={needsReason ? "col-span-full rounded-xl border border-line bg-soft/40 p-3" : "h-full"}
       >
         {needsReason && (
           <Field
@@ -173,34 +173,67 @@ export function ProjectActions({ status, members, ownerUserId, expectedEndDate, 
 
   const nextStatuses = (["in_progress", "paused", "awaiting_client", "completed", "cancelled"] as ProjectStatus[])
     .filter((next) => canTransitionProject(status, next));
+  const routineStatuses = nextStatuses.filter((next) => ["in_progress", "paused", "awaiting_client"].includes(next));
+  const closingStatuses = nextStatuses.filter((next) => next === "completed");
+  const destructiveStatuses = nextStatuses.filter((next) => next === "cancelled");
+
+  const statusForms = (statuses: ProjectStatus[]) => statuses.map((next) => (
+    <StatusForm
+      key={next}
+      currentStatus={status}
+      status={next}
+      action={transition.bind(null, next)}
+    />
+  ));
 
   return (
-    <div className="space-y-4">
-      <section aria-labelledby="project-status-actions" className="rounded-xl border border-line p-4">
+    <div className="space-y-3">
+      <section aria-labelledby="project-status-actions" className="rounded-xl border border-line bg-soft/25 p-3.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h3 id="project-status-actions" className="text-sm font-semibold text-strong">Situação do projeto</h3>
           <ProjectStatusBadge status={status} />
         </div>
-        <p className="mt-1 text-xs leading-5 text-subtle">Selecione uma das próximas situações permitidas.</p>
-        <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
-          {nextStatuses.map((next) => (
-            <StatusForm
-              key={next}
-              currentStatus={status}
-              status={next}
-              action={transition.bind(null, next)}
-            />
-          ))}
+        <p className="mt-1 text-xs leading-5 text-subtle">Somente as próximas situações permitidas são exibidas.</p>
+      </section>
+
+      {routineStatuses.length > 0 && (
+        <section aria-labelledby="project-routine-actions" className="rounded-xl border border-line p-3.5">
+          <h3 id="project-routine-actions" className="text-[11px] font-semibold uppercase tracking-[0.1em] text-subtle">Rotina</h3>
+          <p className="mt-1 text-xs leading-5 text-muted">Movimentos do acompanhamento operacional.</p>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 2xl:grid-cols-1">{statusForms(routineStatuses)}</div>
+        </section>
+      )}
+
+      {closingStatuses.length > 0 && (
+        <section aria-labelledby="project-closing-actions" className="rounded-xl border border-positive/20 bg-positive-soft/25 p-3.5">
+          <h3 id="project-closing-actions" className="text-[11px] font-semibold uppercase tracking-[0.1em] text-positive">Encerramento</h3>
+          <p className="mt-1 text-xs leading-5 text-muted">Conclui a execução e bloqueia novas alterações.</p>
+          <div className="mt-3 grid gap-2">{statusForms(closingStatuses)}</div>
+        </section>
+      )}
+
+      {destructiveStatuses.length > 0 && (
+        <section aria-labelledby="project-destructive-actions" className="rounded-xl border border-danger/20 bg-danger-soft/20 p-3.5">
+          <h3 id="project-destructive-actions" className="text-[11px] font-semibold uppercase tracking-[0.1em] text-danger">Ação destrutiva</h3>
+          <p className="mt-1 text-xs leading-5 text-muted">Cancela a operação mantendo o histórico para consulta.</p>
+          <div className="mt-3 grid gap-2">{statusForms(destructiveStatuses)}</div>
+        </section>
+      )}
+
+      <section aria-labelledby="project-metadata-actions" className="rounded-xl border border-line p-3.5">
+        <h3 id="project-metadata-actions" className="text-[11px] font-semibold uppercase tracking-[0.1em] text-subtle">Metadados</h3>
+        <p className="mt-1 text-xs leading-5 text-muted">Responsável e prazo vigente do projeto.</p>
+        <div className="mt-3 grid gap-2 md:grid-cols-2 2xl:grid-cols-1">
+          <details className="rounded-xl border border-line bg-surface p-3 open:bg-soft/20">
+            <summary className="cursor-pointer rounded-md text-sm font-semibold text-strong outline-none focus-visible:ring-4 focus-visible:ring-brand-soft">Alterar responsável</summary>
+            <div className="mt-4"><OwnerForm action={assignOwner} members={members} currentOwner={ownerUserId} /></div>
+          </details>
+          <details className="rounded-xl border border-line bg-surface p-3 open:bg-soft/20">
+            <summary className="cursor-pointer rounded-md text-sm font-semibold text-strong outline-none focus-visible:ring-4 focus-visible:ring-brand-soft">Alterar prazo</summary>
+            <div className="mt-4"><DeadlineForm action={changeDeadline} currentDeadline={expectedEndDate} /></div>
+          </details>
         </div>
       </section>
-      <details className="rounded-xl border border-line p-4 open:bg-soft/20">
-        <summary className="cursor-pointer rounded-md text-sm font-semibold text-strong outline-none focus-visible:ring-4 focus-visible:ring-brand-soft">Alterar responsável</summary>
-        <div className="mt-4"><OwnerForm action={assignOwner} members={members} currentOwner={ownerUserId} /></div>
-      </details>
-      <details className="rounded-xl border border-line p-4 open:bg-soft/20">
-        <summary className="cursor-pointer rounded-md text-sm font-semibold text-strong outline-none focus-visible:ring-4 focus-visible:ring-brand-soft">Alterar prazo com justificativa</summary>
-        <div className="mt-4"><DeadlineForm action={changeDeadline} currentDeadline={expectedEndDate} /></div>
-      </details>
     </div>
   );
 }

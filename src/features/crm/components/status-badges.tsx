@@ -7,7 +7,7 @@ export function ClientStatusBadge({ status }: { status: ClientStatus }) {
     : status === "lead"
       ? "bg-warning-soft text-warning"
       : "bg-soft text-muted";
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone}`}>{clientStatusLabels[status]}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full border border-current/10 px-2.5 py-1 text-[11px] font-semibold ${tone}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{clientStatusLabels[status]}</span>;
 }
 
 export function OpportunityOutcomeBadge({ outcome }: { outcome: OpportunityOutcome }) {
@@ -16,5 +16,5 @@ export function OpportunityOutcomeBadge({ outcome }: { outcome: OpportunityOutco
     : outcome === "lost"
       ? "bg-danger-soft text-danger"
       : "bg-brand-soft text-brand";
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-[11px] font-semibold ${tone}`}>{opportunityOutcomeLabels[outcome]}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full border border-current/10 px-2.5 py-1 text-[11px] font-semibold ${tone}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{opportunityOutcomeLabels[outcome]}</span>;
 }

@@ -7,6 +7,6 @@ const classes: Record<ProposalStatus, string> = {
 };
 
 export function ProposalStatusBadge({ status }: { status: ProposalStatus }) {
-  return <span className={`inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${classes[status]}`}>{proposalStatusLabels[status]}</span>;
+  return <span className={`inline-flex items-center gap-1.5 rounded-full border border-current/10 px-2.5 py-1 text-xs font-semibold ${classes[status]}`}><span aria-hidden="true" className="size-1.5 rounded-full bg-current" />{proposalStatusLabels[status]}</span>;
 }
 

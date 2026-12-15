@@ -3,22 +3,42 @@ import { ThemeSelector } from "@/components/theme/theme-selector";
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <main className="grid min-h-screen bg-canvas [background-image:var(--canvas-pattern)] lg:grid-cols-[minmax(380px,0.88fr)_1.12fr]">
-      <section className="relative hidden overflow-hidden bg-[#121210] p-12 text-white lg:flex lg:flex-col lg:justify-between">
-        <div className="absolute inset-0 opacity-70 [background-image:radial-gradient(circle_at_18%_12%,rgb(215_174_88/0.24),transparent_32%),radial-gradient(circle_at_82%_82%,rgb(215_174_88/0.10),transparent_34%),linear-gradient(rgb(255_255_255/0.025)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.025)_1px,transparent_1px)] [background-size:auto,auto,48px_48px,48px_48px]" />
-        <div className="relative [&_p:first-of-type]:text-[#f4f0e6] [&_p:last-child]:text-[#d7ae58]"><Brand /></div>
-        <div className="relative max-w-md">
-          <p className="text-xs font-semibold uppercase tracking-[0.18em] text-[#d7ae58]">Gestão integrada</p>
-          <h1 className="mt-5 text-4xl font-semibold leading-tight tracking-[-0.045em]">Clareza para conduzir cada etapa do seu negócio.</h1>
-          <p className="mt-5 text-sm leading-7 text-white/65">Um ambiente privado para acompanhar clientes, projetos, finanças e compromissos da RODE.</p>
+    <main className="relative grid min-h-screen overflow-hidden bg-canvas [background-image:var(--canvas-pattern)] lg:grid-cols-[minmax(420px,0.92fr)_1.08fr]">
+      <section className="relative hidden overflow-hidden border-r border-white/10 bg-[#11110f] p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
+        <div aria-hidden="true" className="absolute -left-24 top-24 size-72 rounded-full bg-[#c8a76a]/15 blur-3xl" />
+        <div aria-hidden="true" className="absolute -bottom-28 -right-20 size-96 rounded-full bg-[#8b651f]/20 blur-3xl" />
+        <div aria-hidden="true" className="absolute inset-0 opacity-70 [background-image:linear-gradient(rgb(255_255_255/0.025)_1px,transparent_1px),linear-gradient(90deg,rgb(255_255_255/0.025)_1px,transparent_1px)] [background-size:52px_52px] [mask-image:linear-gradient(to_bottom,black,transparent_78%)]" />
+
+        <div className="relative [&_p:first-of-type]:text-[#f7f3e9] [&_p:last-child]:text-[#d8b76f]"><Brand /></div>
+
+        <div className="relative max-w-[32rem]">
+          <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.055] px-3 py-1.5 text-[10px] font-semibold uppercase tracking-[0.18em] text-[#d8b76f] backdrop-blur-md">
+            <span className="size-1.5 rounded-full bg-[#d8b76f] shadow-[0_0_0_4px_rgb(216_183_111/0.12)]" />
+            Gestão integrada
+          </div>
+          <h2 className="mt-7 text-[2.75rem] font-semibold leading-[1.08] tracking-[-0.05em] xl:text-[3.25rem]">Clareza para conduzir cada etapa do seu negócio.</h2>
+          <p className="mt-6 max-w-md text-[15px] leading-7 text-white/62">Um ambiente privado para acompanhar clientes, projetos, propostas e a operação da RODE.</p>
+
+          <div className="mt-10 grid max-w-md grid-cols-3 gap-2" aria-label="Princípios da plataforma">
+            {['Organização', 'Confiança', 'Fluidez'].map((item) => (
+              <div key={item} className="rounded-2xl border border-white/[0.08] bg-white/[0.045] px-3 py-3 text-center text-[11px] font-medium text-white/65 backdrop-blur-sm">{item}</div>
+            ))}
+          </div>
         </div>
-        <p className="relative text-xs text-white/45">© 2026 RODE — Soluções Inteligentes</p>
+
+        <p className="relative text-xs text-white/42">© 2026 RODE — Soluções Inteligentes</p>
       </section>
-      <section className="relative flex min-h-screen items-center justify-center px-5 py-10 sm:px-8">
-        <div className="absolute right-5 top-5 sm:right-8 sm:top-8"><ThemeSelector /></div>
-        <div className="w-full max-w-[430px] rounded-3xl border border-line bg-surface/80 p-6 shadow-[var(--shadow-md)] backdrop-blur-xl sm:p-8 lg:border-0 lg:bg-transparent lg:p-0 lg:shadow-none">
-          <div className="mb-10 lg:hidden"><Brand /></div>
-          {children}
+
+      <section className="relative flex min-h-screen items-center justify-center px-4 py-24 sm:px-8 lg:py-12">
+        <div aria-hidden="true" className="pointer-events-none absolute -right-28 top-12 size-80 rounded-full bg-brand/10 blur-3xl" />
+        <div className="absolute right-4 top-4 sm:right-8 sm:top-7"><ThemeSelector /></div>
+
+        <div className="relative w-full max-w-[470px]">
+          <div className="mb-8 px-2 lg:hidden"><Brand /></div>
+          <div className="rounded-[1.75rem] border border-line/80 bg-surface/85 p-6 shadow-[var(--shadow-md)] backdrop-blur-2xl sm:p-9 lg:p-10">
+            {children}
+          </div>
+          <p className="mt-5 text-center text-[11px] leading-5 text-subtle">Ambiente de acesso restrito aos usuários autorizados.</p>
         </div>
       </section>
     </main>

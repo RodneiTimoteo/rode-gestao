@@ -91,12 +91,12 @@ function StageCard({
   const percent = normalizeProgressPercent(progress.progress_percent);
 
   return (
-    <li className="overflow-hidden rounded-2xl border border-brand/35 bg-surface">
-      <div className="flex min-h-16 flex-wrap items-center gap-3 bg-brand px-4 py-3 text-on-brand sm:px-5">
-        <span className="grid size-9 shrink-0 place-items-center rounded-full border border-on-brand/45 text-sm font-semibold" aria-label={`Posição ${stage.position}`}>
+    <li className="overflow-hidden rounded-2xl border border-brand/35 bg-surface shadow-[var(--shadow-sm)] transition-[border-color,box-shadow,transform] duration-200 hover:-translate-y-px hover:border-brand/50 hover:shadow-[var(--shadow-md)]">
+      <div className="flex min-h-14 flex-wrap items-center gap-3 bg-brand px-4 py-2.5 text-on-brand sm:px-5">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full border border-on-brand/45 text-xs font-semibold" aria-label={`Posição ${stage.position}`}>
           {stage.position}
         </span>
-        <h3 className="min-w-0 flex-1 break-words text-base font-semibold tracking-[-0.015em] sm:text-lg">{stage.name}</h3>
+        <h3 className="min-w-0 flex-1 break-words text-base font-semibold tracking-[-0.015em] [overflow-wrap:anywhere]">{stage.name}</h3>
         <div className="ml-auto flex shrink-0 items-center gap-2 sm:gap-3">
           <StageStatusBadge status={stage.status} />
           <span className="hidden text-xs font-semibold text-on-brand/80 sm:inline">{percent}%</span>
@@ -106,7 +106,7 @@ function StageCard({
             aria-controls={contentId}
             aria-label={`${expanded ? "Recolher" : "Expandir"} etapa ${stage.name}`}
             onClick={() => setExpanded((current) => !current)}
-            className="grid size-9 place-items-center rounded-lg border border-on-brand/30 text-on-brand outline-none hover:bg-on-brand/10 focus-visible:ring-4 focus-visible:ring-on-brand/25"
+            className="grid size-9 place-items-center rounded-lg border border-on-brand/30 text-on-brand outline-none transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-on-brand/10 focus-visible:ring-4 focus-visible:ring-on-brand/25"
           >
             <Icon name="chevronRight" className={`size-4 transition-transform ${expanded ? "rotate-90" : ""}`} />
           </button>
@@ -115,7 +115,7 @@ function StageCard({
 
       <div id={contentId} hidden={!expanded}>
         <div className="px-4 pb-5 pt-4 sm:px-5">
-          {stage.description && <p className="max-w-3xl whitespace-pre-wrap text-sm leading-6 text-muted">{stage.description}</p>}
+          {stage.description && <p className="max-w-3xl whitespace-pre-wrap break-words text-sm leading-6 text-muted [overflow-wrap:anywhere]">{stage.description}</p>}
 
           <div className={`${stage.description ? "mt-4" : ""} grid gap-4 border-y border-line/70 py-4 lg:grid-cols-[minmax(0,1fr)_minmax(240px,0.42fr)] lg:items-center`}>
             <dl className="grid gap-4 sm:grid-cols-3">
@@ -138,7 +138,7 @@ function StageCard({
           </div>
 
           {editable && (
-            <div className="mt-4 flex flex-wrap items-start gap-2 lg:justify-end">
+            <div className="mt-4 flex flex-wrap items-start gap-2 rounded-xl border border-line/70 bg-soft/25 p-3 lg:justify-end">
               <ProjectStageStatusActions status={stage.status} action={changeStageStatus.bind(null, stage.id)} />
               <ProjectStageReorder stageName={stage.name} canMoveUp={canMoveUp} canMoveDown={canMoveDown} action={reorderStage.bind(null, stage.id)} />
               <ProjectStageEdit stage={stage} members={members} action={updateStage.bind(null, stage.id)} />
@@ -179,7 +179,7 @@ export function ProjectStages({
   const empty = projectStagesAreEmpty(result.stages);
 
   return (
-    <section aria-labelledby="project-stages-heading" className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <section aria-labelledby="project-stages-heading" className="rounded-2xl border border-line/80 bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
           <h2 id="project-stages-heading" className="text-base font-semibold text-strong">Etapas do projeto</h2>
@@ -209,7 +209,7 @@ export function ProjectStages({
           <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-muted">Quando o planejamento operacional for estruturado, as etapas aparecerão aqui em ordem de execução.</p>
         </div>
       ) : (
-        <ol className="mt-6 space-y-6">
+        <ol className="mt-5 space-y-4">
           {result.stages.map((stage, index) => {
             const availability = projectStageReorderAvailability(index, result.stages.length);
             return <StageCard

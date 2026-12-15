@@ -19,7 +19,7 @@ export function ProjectForm({ action, members, clients = [], proposal }: Project
   const [state, formAction, pending] = useActionState(action, initialProjectActionState);
   return <form action={formAction} className="space-y-5">
     <FormMessage status={state.status} message={state.message} />
-    {proposal && <section className="rounded-2xl border border-brand/20 bg-brand-soft p-5 sm:p-6">
+    {proposal && <section className="rounded-2xl border border-brand/20 bg-brand-soft p-5 shadow-[var(--shadow-sm)] sm:p-6">
       <p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">Origem comercial confirmada</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div><p className="text-xs text-subtle">Proposta</p><p className="mt-1 text-sm font-semibold text-strong">{proposal.code} · Revisão {proposal.revision_number}</p></div>
@@ -30,7 +30,7 @@ export function ProjectForm({ action, members, clients = [], proposal }: Project
       <p className="mt-4 text-xs leading-5 text-muted">A revisão, a opção selecionada, os itens e o valor serão preservados em um snapshot imutável.</p>
     </section>}
 
-    <section className="rounded-2xl border border-line bg-surface p-5 sm:p-6">
+    <section className="rounded-2xl border border-line/80 bg-surface p-5 shadow-[var(--shadow-sm)] sm:p-6">
       <h2 className="text-base font-semibold text-strong">Informações gerais</h2>
       <p className="mt-1 text-sm text-muted">Todo projeto inicia em Planejamento.</p>
       <div className="mt-5 grid gap-4 md:grid-cols-2">
@@ -66,7 +66,7 @@ export function ProjectForm({ action, members, clients = [], proposal }: Project
       </div>
     </section>
 
-    <div className="flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+    <div className="flex flex-col-reverse gap-3 rounded-2xl border border-line/80 bg-surface/85 p-3 shadow-[var(--shadow-sm)] backdrop-blur-xl sm:flex-row sm:justify-end">
       <Link href="/projetos" className="inline-flex h-11 items-center justify-center rounded-xl border border-line bg-surface px-5 text-sm font-semibold text-muted hover:bg-soft">Cancelar</Link>
       <button type="submit" disabled={pending} className="inline-flex h-11 items-center justify-center rounded-xl bg-brand px-5 text-sm font-semibold text-on-brand hover:bg-brand-strong disabled:cursor-wait disabled:opacity-60">
         {pending ? "Criando projeto..." : proposal ? "Confirmar e criar projeto" : "Cadastrar projeto"}

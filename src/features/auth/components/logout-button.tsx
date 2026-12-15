@@ -20,5 +20,5 @@ export function LogoutButton({ compact = false }: { compact?: boolean }) {
     }
   }
 
-  return <button type="button" onClick={logout} disabled={loading} title={compact ? "Sair" : undefined} className={`mt-2 flex h-10 w-full items-center rounded-xl text-xs font-medium text-muted hover:bg-soft hover:text-strong disabled:opacity-60 ${compact ? "justify-center" : "gap-3 px-3"}`}><Icon name="logout" className="size-[17px]" />{!compact && <span>{loading ? "Saindo…" : "Sair"}</span>}</button>;
+  return <button type="button" onClick={logout} disabled={loading} aria-label={compact ? (loading ? "Saindo" : "Sair") : undefined} title={compact ? "Sair" : undefined} className={`group mt-2 flex h-10 w-full items-center rounded-xl text-xs font-medium text-muted transition-colors hover:bg-danger-soft hover:text-danger disabled:cursor-wait disabled:opacity-60 ${compact ? "justify-center" : "gap-3 px-3"}`}><Icon name="logout" className="size-[17px]" />{!compact && <span>{loading ? "Saindo…" : "Sair"}</span>}</button>;
 }

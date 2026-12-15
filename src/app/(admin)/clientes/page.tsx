@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon } from "@/components/ui/icon";
+import { PageHeader } from "@/components/ui/page-header";
 import { ClientList } from "@/features/crm/components/client-list";
 import { CrmNavigation } from "@/features/crm/components/crm-navigation";
 import { inputClassName } from "@/features/crm/components/form-controls";
@@ -35,22 +36,31 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     getClients(context.supabase, context.organization.id, filters),
     getCrmMembers(context.supabase, context.organization.id, context.user),
   ]);
+  const hasActiveFilters = Boolean(filters.query || filters.status !== "all" || filters.kind !== "all" || filters.sort !== "recent");
 
   return (
     <>
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div><p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">CRM · {context.organization.name}</p><h1 className="mt-2 text-[26px] font-semibold tracking-[-0.035em] text-strong sm:text-[30px]">Clientes</h1><p className="mt-2 max-w-2xl text-sm leading-6 text-muted">Gerencie leads, clientes ativos e relacionamentos comerciais em um só lugar.</p></div>
-        <Link href="/clientes/novo" className="inline-flex h-11 w-fit items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-white hover:bg-brand-strong"><Icon name="plus" className="size-4" /> Novo cliente</Link>
-      </div>
-      <div className="mt-6"><CrmNavigation active="clients" /></div>
+      <PageHeader eyebrow={`CRM · ${context.organization.name}`} title="Clientes" description="Gerencie leads, clientes ativos e relacionamentos comerciais em um só lugar." actions={<Link href="/clientes/novo" className="inline-flex h-11 w-fit shrink-0 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-brand-strong"><Icon name="plus" className="size-4" /> Novo cliente</Link>} />
+      <CrmNavigation active="clients" />
 
-      <form className="mb-4 grid gap-3 rounded-2xl border border-line bg-surface p-4 md:grid-cols-[minmax(220px,1fr)_160px_150px_160px_auto]" role="search">
-        <label className="relative"><span className="sr-only">Buscar clientes</span><Icon name="search" className="pointer-events-none absolute left-3 top-3.5 size-4 text-subtle" /><input className={`${inputClassName} pl-9`} type="search" name="q" defaultValue={filters.query} placeholder="Nome, contato ou e-mail" /></label>
+      <form className="glass-panel mb-4 grid gap-3 rounded-2xl p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-[minmax(240px,1fr)_150px_140px_170px_auto]" role="search">
+        <label className="relative sm:col-span-2 xl:col-span-1"><span className="sr-only">Buscar clientes</span><Icon name="search" className="pointer-events-none absolute left-3 top-3.5 size-4 text-subtle" /><input className={`${inputClassName} pl-9`} type="search" name="q" defaultValue={filters.query} placeholder="Nome, contato ou e-mail" /></label>
         <label><span className="sr-only">Status</span><select className={inputClassName} name="status" defaultValue={filters.status}><option value="all">Todos os status</option>{Object.entries(clientStatusLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label><span className="sr-only">Tipo</span><select className={inputClassName} name="kind" defaultValue={filters.kind}><option value="all">Todos os tipos</option>{Object.entries(clientKindLabels).map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
         <label><span className="sr-only">Ordenação</span><select className={inputClassName} name="sort" defaultValue={filters.sort}><option value="recent">Mais recentes</option><option value="name">Nome A–Z</option><option value="oldest">Mais antigos</option></select></label>
-        <button className="h-11 rounded-xl border border-line bg-soft px-4 text-sm font-semibold text-strong hover:bg-brand-soft hover:text-brand" type="submit">Aplicar</button>
+        <button className="inline-flex h-11 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-line bg-soft px-4 text-sm font-semibold text-strong shadow-[inset_0_1px_0_rgb(255_255_255/0.08)] transition-[background-color,border-color,color,transform] duration-200 hover:-translate-y-px hover:border-brand/35 hover:bg-brand-soft hover:text-brand focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-brand-soft sm:col-span-2 xl:col-span-1" type="submit"><Icon name="search" className="size-4" /> Aplicar</button>
       </form>
+
+      {hasActiveFilters && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-xs" aria-label="Filtros ativos">
+          <span className="font-semibold text-subtle">Filtros ativos:</span>
+          {filters.query && <span className="rounded-full border border-line bg-surface/75 px-2.5 py-1 text-muted">Busca: {filters.query}</span>}
+          {filters.status !== "all" && <span className="rounded-full border border-line bg-surface/75 px-2.5 py-1 text-muted">Status: {clientStatusLabels[filters.status]}</span>}
+          {filters.kind !== "all" && <span className="rounded-full border border-line bg-surface/75 px-2.5 py-1 text-muted">Tipo: {clientKindLabels[filters.kind]}</span>}
+          {filters.sort !== "recent" && <span className="rounded-full border border-line bg-surface/75 px-2.5 py-1 text-muted">Ordem: {filters.sort === "name" ? "Nome A–Z" : "Mais antigos"}</span>}
+          <Link href="/clientes" className="rounded-full px-2.5 py-1 font-semibold text-brand transition-colors hover:bg-brand-soft hover:text-brand-strong">Limpar filtros</Link>
+        </div>
+      )}
 
       <ClientList result={result} filters={filters} members={members} />
     </>
