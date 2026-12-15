@@ -44,6 +44,7 @@ export default async function ProposalDetailPage({ params, searchParams }: {
   const query = await searchParams;
   const success = Array.isArray(query.success) ? query.success[0] : query.success;
   const canApprove = context.organization.role === "owner" || context.organization.role === "admin";
+  const readOnly = context.organization.role === "viewer";
   const memberNames = Object.fromEntries(members.map((member) => [member.userId, member.displayName]));
   const selectedOption = proposal.options.find((option) => option.id === proposal.selected_option_id) ?? null;
   const { data: linkedProject } = proposal.status === "approved"
@@ -56,8 +57,8 @@ export default async function ProposalDetailPage({ params, searchParams }: {
     <header className="glass-panel mb-6 flex flex-col gap-4 rounded-[24px] p-5 sm:flex-row sm:items-start sm:justify-between sm:p-6">
       <div><div className="flex flex-wrap items-center gap-2"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">{proposal.code} · Revisão {proposal.revision_number}</p><ProposalStatusBadge status={proposal.status} /></div><h1 className="mt-2 text-[26px] font-semibold tracking-[-0.035em] text-strong sm:text-[30px]">{proposal.title}</h1><p className="mt-2 text-sm text-muted">{proposal.clientName}</p></div>
       <div className="flex flex-wrap gap-2">
-        {proposal.status === "draft" && <Link href={`/propostas/${proposal.id}/editar`} className="inline-flex h-10 w-fit items-center gap-2 rounded-xl border border-line bg-surface/75 px-4 text-sm font-semibold text-muted transition-[background-color,border-color,color,transform] duration-200 hover:-translate-y-px hover:border-brand/30 hover:bg-soft hover:text-brand"><Icon name="edit" className="size-4" /> Editar rascunho</Link>}
-        {proposal.status === "approved" && <Link href={linkedProject ? `/projetos/${linkedProject.id}` : `/projetos/novo?proposal=${proposal.id}`} className="inline-flex h-10 w-fit items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-brand-strong"><Icon name="projects" className="size-4" /> {linkedProject ? "Abrir projeto" : "Criar projeto"}</Link>}
+        {!readOnly && proposal.status === "draft" && <Link href={`/propostas/${proposal.id}/editar`} className="inline-flex h-10 w-fit items-center gap-2 rounded-xl border border-line bg-surface/75 px-4 text-sm font-semibold text-muted transition-[background-color,border-color,color,transform] duration-200 hover:-translate-y-px hover:border-brand/30 hover:bg-soft hover:text-brand"><Icon name="edit" className="size-4" /> Editar rascunho</Link>}
+        {proposal.status === "approved" && (linkedProject || !readOnly) && <Link href={linkedProject ? `/projetos/${linkedProject.id}` : `/projetos/novo?proposal=${proposal.id}`} className="inline-flex h-10 w-fit items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-[background-color,transform] duration-200 hover:-translate-y-px hover:bg-brand-strong"><Icon name="projects" className="size-4" /> {linkedProject ? "Abrir projeto" : "Criar projeto"}</Link>}
       </div>
     </header>
 
@@ -94,6 +95,7 @@ export default async function ProposalDetailPage({ params, searchParams }: {
               selectedOptionId={proposal.selected_option_id}
               status={proposal.status}
               canApprove={canApprove}
+              readOnly={readOnly}
               selectAction={selectProposalOptionAction.bind(null, proposal.id)}
               approveAction={approveProposalOptionAction.bind(null, proposal.id)}
             />}
@@ -102,7 +104,7 @@ export default async function ProposalDetailPage({ params, searchParams }: {
       </div>
 
       <aside className="space-y-5 xl:sticky xl:top-24 xl:self-start">
-        <section className="rounded-2xl border border-line/80 bg-surface p-5 shadow-[var(--shadow-sm)]"><h2 className="text-base font-semibold text-strong">Ações comerciais</h2><p className="mb-4 mt-1 text-sm text-muted">As transições são validadas novamente no servidor e no banco.</p><ProposalActions status={proposal.status} canApprove={canApprove} allowDirectApproval={proposal.proposal_format === "simple"} transition={transitionProposalAction.bind(null, proposal.id)} revision={createProposalRevisionAction.bind(null, proposal.id)} />{proposal.proposal_format === "simple" && !canApprove && ["sent", "negotiating"].includes(proposal.status) && <p className="mt-3 text-xs text-subtle">A aprovação é exclusiva de owner e admin.</p>}{proposal.proposal_format === "options" && ["sent", "negotiating"].includes(proposal.status) && <p className="mt-3 text-xs text-subtle">Seleção e aprovação ficam disponíveis nos cartões das alternativas.</p>}</section>
+        {!readOnly && <section className="rounded-2xl border border-line/80 bg-surface p-5 shadow-[var(--shadow-sm)]"><h2 className="text-base font-semibold text-strong">Ações comerciais</h2><p className="mb-4 mt-1 text-sm text-muted">As transições são validadas novamente no servidor e no banco.</p><ProposalActions status={proposal.status} canApprove={canApprove} allowDirectApproval={proposal.proposal_format === "simple"} transition={transitionProposalAction.bind(null, proposal.id)} revision={createProposalRevisionAction.bind(null, proposal.id)} />{proposal.proposal_format === "simple" && !canApprove && ["sent", "negotiating"].includes(proposal.status) && <p className="mt-3 text-xs text-subtle">A aprovação é exclusiva de owner e admin.</p>}{proposal.proposal_format === "options" && ["sent", "negotiating"].includes(proposal.status) && <p className="mt-3 text-xs text-subtle">Seleção e aprovação ficam disponíveis nos cartões das alternativas.</p>}</section>}
         <section className="rounded-2xl border border-line/80 bg-surface p-5 shadow-[var(--shadow-sm)]"><h2 className="text-base font-semibold text-strong">Histórico</h2><div className="mt-5"><ProposalHistory events={proposal.events} actorNames={memberNames} /></div></section>
       </aside>
     </div>

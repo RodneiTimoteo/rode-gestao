@@ -162,5 +162,6 @@ export function validatePdfFile(file: { name: string; type: string; size: number
 }
 
 export function canReplaceAttachment(role: OrganizationRole, userId: string, uploadedBy: string) {
+  if (role === "viewer") return false;
   return role === "owner" || role === "admin" || userId === uploadedBy;
 }

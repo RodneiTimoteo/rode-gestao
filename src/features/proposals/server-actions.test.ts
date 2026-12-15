@@ -75,6 +75,19 @@ describe("Server Actions de propostas com Supabase mockado", () => {
       (error: unknown) => error instanceof RedirectSignal && error.location === "/login");
   });
 
+  it("rejeita chamada direta de viewer antes de consultar ou executar RPC", async () => {
+    let calls = 0;
+    currentContext = {
+      status: "ready", user: { id: uuid("7") }, organization: { id: uuid("8"), role: "viewer" },
+      supabase: { from: () => { calls++; return queryResult({ data: null, error: null }); }, rpc: async () => { calls++; return { data: null, error: null }; } },
+    };
+    const { saveProposalAction } = await import("./actions.ts");
+    const result = await saveProposalAction(null, { status: "idle", message: "" }, validProposalForm());
+    assert.equal(result.status, "error");
+    assert.match(result.message, /somente para leitura/);
+    assert.equal(calls, 0);
+  });
+
   it("valida cliente e oportunidade na organização antes de salvar", async () => {
     const calls: unknown[] = [];
     const supabase = {

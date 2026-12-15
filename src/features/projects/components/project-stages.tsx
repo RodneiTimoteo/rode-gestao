@@ -156,6 +156,7 @@ export function ProjectStages({
   result,
   members,
   projectStatus,
+  readOnly,
   createStage,
   updateStage,
   changeStageStatus,
@@ -166,6 +167,7 @@ export function ProjectStages({
   result: ProjectStagesResult;
   members: CrmMember[];
   projectStatus: ProjectStatus;
+  readOnly: boolean;
   createStage: (state: ProjectActionState, formData: FormData) => Promise<ProjectActionState>;
   updateStage: (stageId: string, state: ProjectActionState, formData: FormData) => Promise<ProjectActionState>;
   changeStageStatus: (stageId: string, nextStatus: ProjectStageRecord["status"], state: ProjectActionState, formData: FormData) => Promise<ProjectActionState>;
@@ -175,7 +177,7 @@ export function ProjectStages({
 }) {
   const progressByStage = new Map(result.stageProgress.map((progress) => [progress.project_stage_id, progress]));
   const tasksByStage = groupProjectTasksByStage(result.tasks);
-  const terminal = isTerminalProjectStatus(projectStatus);
+  const terminal = readOnly || isTerminalProjectStatus(projectStatus);
   const empty = projectStagesAreEmpty(result.stages);
 
   return (

@@ -7,7 +7,7 @@ import { Brand } from "@/components/layout/brand";
 import { Icon } from "@/components/ui/icon";
 import { ThemeSelector } from "@/components/theme/theme-selector";
 import { LogoutButton } from "@/features/auth/components/logout-button";
-import { allNavigation, primaryNavigation, secondaryNavigation } from "@/config/navigation";
+import { allNavigation, primaryNavigation, secondaryNavigation, viewerPrimaryNavigation, viewerSecondaryNavigation } from "@/config/navigation";
 import type { NavigationItem } from "@/types/navigation";
 
 type UserProfile = { displayName: string; email: string };
@@ -93,17 +93,17 @@ function NavigationGroup({ label, items, compact, pathname, onNavigate }: { labe
   );
 }
 
-function SidebarContent({ compact, user, pathname, onNavigate }: { compact: boolean; user: UserProfile; pathname: string; onNavigate?: () => void }) {
+function SidebarContent({ compact, user, pathname, primaryItems, secondaryItems, onNavigate }: { compact: boolean; user: UserProfile; pathname: string; primaryItems: NavigationItem[]; secondaryItems: NavigationItem[]; onNavigate?: () => void }) {
   return (
     <>
       <div className={`flex h-[68px] shrink-0 items-center ${compact ? "justify-center px-2" : "px-4"}`}>
         <Link href="/dashboard" aria-label="Ir para o Dashboard" onClick={onNavigate} className="rounded-2xl"><Brand compact={compact} /></Link>
       </div>
       <nav aria-label="Navegação principal" className="flex flex-1 flex-col gap-5 overflow-y-auto px-2.5 py-2.5 lg:overflow-visible">
-        <NavigationGroup label="Operação" items={primaryNavigation} compact={compact} pathname={pathname} onNavigate={onNavigate} />
+        <NavigationGroup label="Operação" items={primaryItems} compact={compact} pathname={pathname} onNavigate={onNavigate} />
       </nav>
       <div className="shrink-0 border-t border-line/70 p-2.5">
-        <NavigationGroup label="Conta" items={secondaryNavigation} compact={compact} pathname={pathname} onNavigate={onNavigate} />
+        {secondaryItems.length > 0 && <NavigationGroup label="Conta" items={secondaryItems} compact={compact} pathname={pathname} onNavigate={onNavigate} />}
         <div className={`group relative mt-2.5 flex items-center rounded-[14px] border border-line/80 bg-soft/45 ${compact ? "justify-center p-1.5" : "gap-2.5 p-2.5"}`}>
           <div className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-xs font-semibold text-on-brand shadow-sm">{getInitials(user.displayName)}</div>
           {!compact && <div className="min-w-0"><p className="truncate text-xs font-semibold text-strong">{user.displayName}</p><p className="mt-0.5 truncate text-[11px] text-subtle">{user.email}</p></div>}
@@ -115,7 +115,7 @@ function SidebarContent({ compact, user, pathname, onNavigate }: { compact: bool
   );
 }
 
-export function AdminShell({ children, user, organizationName }: { children: React.ReactNode; user: UserProfile; organizationName: string }) {
+export function AdminShell({ children, user, organizationName, readOnly }: { children: React.ReactNode; user: UserProfile; organizationName: string; readOnly: boolean }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useSidebarPreference();
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -126,6 +126,8 @@ export function AdminShell({ children, user, organizationName }: { children: Rea
   const closeTimerRef = useRef<number>(undefined);
   const mobileClosingRef = useRef(false);
   const currentPage = allNavigation.find((item) => pathname === item.href || pathname.startsWith(`${item.href}/`))?.label ?? "RODE Gestão";
+  const primaryItems = readOnly ? viewerPrimaryNavigation : primaryNavigation;
+  const secondaryItems = readOnly ? viewerSecondaryNavigation : secondaryNavigation;
 
   const openMobileMenu = useCallback(() => {
     if (closeTimerRef.current) window.clearTimeout(closeTimerRef.current);
@@ -205,7 +207,7 @@ export function AdminShell({ children, user, organizationName }: { children: Rea
     <div className="admin-atmosphere min-h-screen">
       <a href="#conteudo-principal" className="fixed left-4 top-3 z-[80] -translate-y-24 rounded-xl bg-brand px-4 py-2.5 text-sm font-semibold text-on-brand shadow-[var(--shadow-md)] transition-transform focus:translate-y-0">Pular para o conteúdo</a>
       <aside id={DESKTOP_SIDEBAR_ID} className={`glass-navigation fixed inset-y-[18px] left-[18px] z-40 hidden flex-col overflow-visible rounded-[24px] transition-[width] duration-300 lg:flex ${collapsed ? "w-[68px]" : "w-[248px]"}`}>
-        <SidebarContent compact={collapsed} user={user} pathname={pathname} />
+        <SidebarContent compact={collapsed} user={user} pathname={pathname} primaryItems={primaryItems} secondaryItems={secondaryItems} />
         <button type="button" onClick={() => setCollapsed(!collapsed)} aria-label={collapsed ? "Expandir menu lateral" : "Recolher menu lateral"} aria-expanded={!collapsed} aria-controls={DESKTOP_SIDEBAR_ID} className="group absolute -right-3.5 top-[80px] grid size-8 place-items-center rounded-full border border-line bg-elevated text-muted shadow-[var(--shadow-sm)] transition hover:scale-105 hover:border-brand/35 hover:text-brand">
           <Icon name="panel" className={`size-3.5 transition-transform duration-300 ${collapsed ? "rotate-180" : ""}`} />
           <span aria-hidden="true" className="pointer-events-none absolute left-[calc(100%+0.6rem)] w-max rounded-lg border border-line bg-elevated px-2.5 py-1.5 text-[11px] font-semibold text-strong opacity-0 shadow-[var(--shadow-sm)] transition group-hover:opacity-100 group-focus-visible:opacity-100">{collapsed ? "Expandir" : "Recolher"}</span>
@@ -216,7 +218,7 @@ export function AdminShell({ children, user, organizationName }: { children: Rea
         <button type="button" className={`${mobileClosing ? "overlay-exit" : "overlay-enter"} absolute inset-0 bg-[#090a08]/60 backdrop-blur-[3px]`} aria-label="Fechar menu" onClick={closeMobileMenu} />
         <aside ref={mobileDrawerRef} id={DRAWER_ID} role="dialog" aria-modal="true" aria-label="Menu principal" className={`glass-panel-strong ${mobileClosing ? "drawer-exit" : "drawer-enter"} relative m-3 flex h-[calc(100%-1.5rem)] w-[min(88vw,312px)] flex-col rounded-[24px]`}>
           <button ref={mobileCloseRef} type="button" onClick={closeMobileMenu} className="absolute right-3 top-3.5 z-10 grid size-10 place-items-center rounded-xl text-muted transition hover:bg-soft hover:text-strong" aria-label="Fechar menu lateral"><Icon name="close" className="size-5" /></button>
-          <SidebarContent compact={false} user={user} pathname={pathname} onNavigate={closeMobileMenu} />
+          <SidebarContent compact={false} user={user} pathname={pathname} primaryItems={primaryItems} secondaryItems={secondaryItems} onNavigate={closeMobileMenu} />
         </aside>
       </div>}
 
@@ -232,7 +234,10 @@ export function AdminShell({ children, user, organizationName }: { children: Rea
             <div className="hidden size-9 place-items-center rounded-[13px] bg-brand text-[11px] font-semibold text-on-brand shadow-[var(--shadow-sm)] sm:grid" aria-label={`Perfil de ${user.displayName}`} title={user.displayName}>{getInitials(user.displayName)}</div>
           </div>
         </header>
-        <main id="conteudo-principal" className="mx-auto w-full max-w-[1600px] px-4 pb-10 pt-6 sm:px-6 sm:pt-7 lg:px-8 lg:pb-12">{children}</main>
+        <main id="conteudo-principal" className="mx-auto w-full max-w-[1600px] px-4 pb-10 pt-6 sm:px-6 sm:pt-7 lg:px-8 lg:pb-12">
+          {readOnly && <p role="status" className="mb-4 w-fit rounded-full border border-brand/20 bg-brand-soft/65 px-3 py-1.5 text-xs font-semibold text-brand">Modo demonstração — somente leitura</p>}
+          {children}
+        </main>
       </div>
     </div>
   );

@@ -6,6 +6,7 @@ import type { PostgrestError } from "@supabase/supabase-js";
 import type { ActionState, PipelineStage } from "@/features/crm/types";
 import { isUuid, parseActivityInput, parseClientInput, parseOpportunityInput, validateLostReason } from "@/features/crm/validation";
 import { getCrmContext } from "@/features/crm/server/context";
+import { canMutateOrganization, READ_ONLY_MESSAGE } from "@/features/crm/permissions";
 
 function publicDatabaseMessage(error: PostgrestError) {
   if (error.code === "23505") return "Já existe um cadastro com estes dados. Revise CPF/CNPJ e demais campos únicos.";
@@ -25,6 +26,9 @@ async function actionContext(): Promise<
       ok: false,
       state: { status: "error", message: "Sua conta não possui uma organização ativa." },
     };
+  }
+  if (!canMutateOrganization(context.organization.role)) {
+    return { ok: false, state: { status: "error", message: READ_ONLY_MESSAGE } };
   }
   return { ok: true, context };
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { updateClientAction } from "@/features/crm/actions";
@@ -17,6 +17,7 @@ export default async function EditClientPage({ params }: { params: Promise<{ cli
   if (!isUuid(clientId)) notFound();
   const context = await getCrmContext();
   if (context.status !== "ready") return <NoOrganizationState />;
+  if (context.organization.role === "viewer") redirect(`/clientes/${clientId}`);
   const [client, members] = await Promise.all([
     getClientById(context.supabase, context.organization.id, clientId),
     getCrmMembers(context.supabase, context.organization.id, context.user),

@@ -37,10 +37,11 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
     getCrmMembers(context.supabase, context.organization.id, context.user),
   ]);
   const hasActiveFilters = Boolean(filters.query || filters.status !== "all" || filters.kind !== "all" || filters.sort !== "recent");
+  const readOnly = context.organization.role === "viewer";
 
   return (
     <>
-      <PageHeader eyebrow={`CRM · ${context.organization.name}`} title="Clientes" description="Gerencie leads, clientes ativos e relacionamentos comerciais em um só lugar." actions={<Link href="/clientes/novo" className="inline-flex h-11 w-fit shrink-0 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-brand-strong"><Icon name="plus" className="size-4" /> Novo cliente</Link>} />
+      <PageHeader eyebrow={`CRM · ${context.organization.name}`} title="Clientes" description="Gerencie leads, clientes ativos e relacionamentos comerciais em um só lugar." actions={readOnly ? undefined : <Link href="/clientes/novo" className="inline-flex h-11 w-fit shrink-0 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-[background-color,transform] duration-200 hover:-translate-y-0.5 hover:bg-brand-strong"><Icon name="plus" className="size-4" /> Novo cliente</Link>} />
       <CrmNavigation active="clients" />
 
       <form className="glass-panel mb-4 grid gap-3 rounded-2xl p-3 sm:grid-cols-2 sm:p-4 xl:grid-cols-[minmax(240px,1fr)_150px_140px_170px_auto]" role="search">
@@ -62,7 +63,7 @@ export default async function ClientsPage({ searchParams }: { searchParams: Prom
         </div>
       )}
 
-      <ClientList result={result} filters={filters} members={members} />
+      <ClientList result={result} filters={filters} members={members} readOnly={readOnly} />
     </>
   );
 }

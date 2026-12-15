@@ -1,4 +1,4 @@
-export type OrganizationRole = "owner" | "admin" | "member";
+export type OrganizationRole = "owner" | "admin" | "member" | "viewer";
 export type ClientKind = "company" | "person";
 export type ClientStatus = "lead" | "active" | "inactive";
 export type OpportunityOutcome = "open" | "won" | "lost";

@@ -45,6 +45,7 @@ export default async function ClientDetailPage({ params, searchParams }: { param
   const query = await searchParams;
   const success = Array.isArray(query.success) ? query.success[0] : query.success;
   const whatsapp = client.whatsapp ? whatsappHref(client.whatsapp) : null;
+  const readOnly = context.organization.role === "viewer";
   const createOpportunity = createOpportunityAction.bind(null, client.id);
   const createActivity = createActivityAction.bind(null, client.id);
   const archiveClient = archiveClientAction.bind(null, client.id);
@@ -55,10 +56,10 @@ export default async function ClientDetailPage({ params, searchParams }: { param
       <FeedbackBanner code={success} />
       <header className="glass-panel relative mb-4 flex flex-col gap-4 overflow-hidden rounded-[22px] p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
         <div className="min-w-0"><div className="flex flex-wrap items-center gap-2"><p className="text-xs font-semibold uppercase tracking-[0.14em] text-brand">{clientKindLabels[client.kind]}</p><ClientStatusBadge status={client.status} /></div><h1 className="mt-2 break-words text-[24px] font-semibold tracking-[-0.035em] text-strong sm:text-[28px]">{client.name}</h1><p className="mt-1.5 break-words text-sm text-muted">{client.legal_name ?? client.segment ?? "Relacionamento comercial"}</p></div>
-        <div className="flex flex-wrap gap-2"><Link href={`/clientes/${client.id}/editar`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-elevated px-4 text-sm font-semibold text-muted transition-colors hover:border-brand/30 hover:bg-soft hover:text-brand"><Icon name="edit" className="size-4" /> Editar</Link>{client.email && <a href={`mailto:${client.email}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-elevated px-4 text-sm font-semibold text-muted transition-colors hover:border-brand/30 hover:bg-soft hover:text-brand"><Icon name="mail" className="size-4" /> E-mail</a>}{whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-colors hover:bg-brand-strong"><Icon name="message" className="size-4" /> WhatsApp</a>}</div>
+        <div className="flex flex-wrap gap-2">{!readOnly && <Link href={`/clientes/${client.id}/editar`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-elevated px-4 text-sm font-semibold text-muted transition-colors hover:border-brand/30 hover:bg-soft hover:text-brand"><Icon name="edit" className="size-4" /> Editar</Link>}{client.email && <a href={`mailto:${client.email}`} className="inline-flex h-10 items-center gap-2 rounded-xl border border-line bg-elevated px-4 text-sm font-semibold text-muted transition-colors hover:border-brand/30 hover:bg-soft hover:text-brand"><Icon name="mail" className="size-4" /> E-mail</a>}{whatsapp && <a href={whatsapp} target="_blank" rel="noreferrer" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-colors hover:bg-brand-strong"><Icon name="message" className="size-4" /> WhatsApp</a>}</div>
       </header>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.75fr)]">
+      <div className={`grid gap-4 ${readOnly ? "" : "xl:grid-cols-[minmax(0,1.55fr)_minmax(320px,0.75fr)]"}`}>
         <div className="space-y-4">
           <section className="rounded-2xl border border-line/80 bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-5">
             <div className="flex items-center justify-between"><div><h2 className="text-base font-semibold text-strong">Dados do cliente</h2><p className="mt-1 text-sm text-muted">Informações cadastrais e de contato.</p></div><Icon name={client.kind === "company" ? "building" : "user"} className="size-5 text-brand" /></div>
@@ -69,14 +70,14 @@ export default async function ClientDetailPage({ params, searchParams }: { param
           </section>
 
           <section className="rounded-2xl border border-line/80 bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-5">
-            <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-strong">Propostas comerciais</h2><p className="mt-1 text-sm text-muted">Propostas e revisões vinculadas a este cliente.</p></div><Link href={`/propostas/nova?clientId=${client.id}`} className="shrink-0 whitespace-nowrap rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-colors hover:bg-brand-strong">Nova proposta</Link></div>
+            <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-strong">Propostas comerciais</h2><p className="mt-1 text-sm text-muted">Propostas e revisões vinculadas a este cliente.</p></div>{!readOnly && <Link href={`/propostas/nova?clientId=${client.id}`} className="shrink-0 whitespace-nowrap rounded-xl bg-brand px-3 py-2 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-colors hover:bg-brand-strong">Nova proposta</Link>}</div>
             {proposals.length === 0 ? <p className="text-sm text-muted">Nenhuma proposta vinculada.</p> : <div className="space-y-2">{proposals.map((proposal) => <Link key={proposal.id} href={`/propostas/${proposal.id}`} className="flex flex-col gap-2 rounded-xl border border-line p-3 transition-[background-color,border-color,transform] duration-200 hover:-translate-y-px hover:border-brand/30 hover:bg-soft sm:flex-row sm:items-center sm:justify-between"><div><p className="text-sm font-semibold text-strong">{proposal.code} · {proposal.title}</p><p className="mt-1 text-xs text-muted">{formatProposalDate(proposal.created_at)} · {formatCurrency(proposal.total_amount)}</p></div><ProposalStatusBadge status={proposal.status} /></Link>)}</div>}
           </section>
 
           <section className="rounded-2xl border border-line/80 bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-5">
             <div className="mb-4 flex items-start justify-between gap-3"><div><h2 className="text-base font-semibold text-strong">Oportunidades</h2><p className="mt-1 text-sm text-muted">Negociações independentes vinculadas a este cliente.</p></div><span className="rounded-full bg-soft px-2.5 py-1 text-xs font-semibold text-muted">{opportunities.length}</span></div>
-            <OpportunityList clientId={client.id} opportunities={opportunities} stages={stages} members={members} />
-            <details className="group mt-4 rounded-xl border border-line bg-soft/50 p-4"><summary className="cursor-pointer list-none text-sm font-semibold text-brand">+ Nova oportunidade</summary><div className="mt-4"><OpportunityForm action={createOpportunity} stages={stages} members={members} cancelHref={`/clientes/${client.id}`} compact /></div></details>
+            <OpportunityList clientId={client.id} opportunities={opportunities} stages={stages} members={members} readOnly={readOnly} />
+            {!readOnly && <details className="group mt-4 rounded-xl border border-line bg-soft/50 p-4"><summary className="cursor-pointer list-none text-sm font-semibold text-brand">+ Nova oportunidade</summary><div className="mt-4"><OpportunityForm action={createOpportunity} stages={stages} members={members} cancelHref={`/clientes/${client.id}`} compact /></div></details>}
           </section>
 
           <section className="rounded-2xl border border-line/80 bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-5">
@@ -85,10 +86,10 @@ export default async function ClientDetailPage({ params, searchParams }: { param
           </section>
         </div>
 
-        <aside className="space-y-4">
+        {!readOnly && <aside className="space-y-4">
           <section className="rounded-2xl border border-line/80 bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-5"><h2 className="text-base font-semibold text-strong">Registrar atividade</h2><p className="mt-1 text-sm text-muted">Inclua uma interação no histórico.</p><div className="mt-4"><ActivityForm action={createActivity} opportunities={opportunities} /></div></section>
           <section className="rounded-2xl border border-line/80 bg-surface p-4 shadow-[var(--shadow-sm)] sm:p-5"><h2 className="text-base font-semibold text-strong">Ações do cadastro</h2><p className="mb-4 mt-1 text-sm leading-6 text-muted">Arquivar mantém o histórico e altera o status para inativo.</p><ArchiveClientButton action={archiveClient} disabled={client.status === "inactive"} /></section>
-        </aside>
+        </aside>}
       </div>
     </>
   );

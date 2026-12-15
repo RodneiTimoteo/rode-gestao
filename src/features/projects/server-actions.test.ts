@@ -139,6 +139,18 @@ function stageSupabase(options: {
 }
 
 describe("Server Actions de projetos com Supabase mockado", () => {
+  it("rejeita chamada direta de viewer antes de executar RPC", async () => {
+    let rpcCalls = 0;
+    currentContext = {
+      status: "ready", user: { id: uuid("7") }, organization: { id: uuid("8"), role: "viewer" },
+      supabase: { rpc: async () => { rpcCalls++; return { data: null, error: null }; } },
+    };
+    const { createManualProjectAction } = await import("./actions.ts");
+    const result = await createManualProjectAction({ status: "idle", message: "" }, validForm());
+    assert.equal(result.status, "error");
+    assert.match(result.message, /somente para leitura/);
+    assert.equal(rpcCalls, 0);
+  });
   it("deriva a organização da sessão ao criar manualmente", async () => {
     const calls: Array<[string, Record<string, unknown>]> = [];
     const supabase = { rpc: async (name: string, args: Record<string, unknown>) => { calls.push([name, args]); return { data: uuid("9"), error: null }; } };

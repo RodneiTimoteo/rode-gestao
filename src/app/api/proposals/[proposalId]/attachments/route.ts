@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCrmContext } from "@/features/crm/server/context";
+import { canMutateOrganization, READ_ONLY_MESSAGE } from "@/features/crm/permissions";
 import { isUuid } from "@/features/crm/validation";
 import { canReplaceAttachment, MAX_PDF_SIZE, validatePdfFile } from "@/features/proposals/validation";
 
@@ -11,6 +12,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ pro
   if (Number.isFinite(declaredLength) && declaredLength > MAX_PDF_SIZE + 1024 * 1024) return NextResponse.json({ message: "O PDF deve ter no máximo 20 MB." }, { status: 413 });
   const context = await getCrmContext();
   if (context.status !== "ready") return NextResponse.json({ message: "Sessão inválida ou sem organização ativa." }, { status: 401 });
+  if (!canMutateOrganization(context.organization.role)) return NextResponse.json({ message: READ_ONLY_MESSAGE }, { status: 403 });
   const { data: proposal, error: proposalError } = await context.supabase.from("proposals").select("id").eq("organization_id", context.organization.id).eq("id", proposalId).maybeSingle();
   if (proposalError || !proposal) return NextResponse.json({ message: "Proposta não encontrada ou sem permissão." }, { status: 404 });
 

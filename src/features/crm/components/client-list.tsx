@@ -16,7 +16,7 @@ function pageHref(filters: ClientFilters, page: number) {
   return `/clientes${query ? `?${query}` : ""}`;
 }
 
-export function ClientList({ result, filters, members }: { result: ClientListResult; filters: ClientFilters; members: CrmMember[] }) {
+export function ClientList({ result, filters, members, readOnly }: { result: ClientListResult; filters: ClientFilters; members: CrmMember[]; readOnly: boolean }) {
   const memberNames = new Map(members.map((member) => [member.userId, member.displayName]));
   const pageCount = Math.max(1, Math.ceil(result.count / result.pageSize));
 
@@ -30,7 +30,7 @@ export function ClientList({ result, filters, members }: { result: ClientListRes
           <p className="mt-2 text-sm leading-6 text-muted">{filters.query || filters.status !== "all" || filters.kind !== "all" ? "Ajuste a busca ou os filtros para encontrar outros resultados." : "Cadastre o primeiro cliente ou lead da organização."}</p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             {hasActiveFilters && <Link href="/clientes" className="inline-flex h-10 items-center rounded-xl border border-line bg-surface/75 px-4 text-sm font-semibold text-muted transition-colors hover:bg-soft hover:text-strong">Limpar filtros</Link>}
-            <Link href="/clientes/novo" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-brand-strong"><Icon name="plus" className="size-4" /> Novo cliente</Link>
+            {!readOnly && <Link href="/clientes/novo" className="inline-flex h-10 items-center gap-2 rounded-xl bg-brand px-4 text-sm font-semibold text-on-brand shadow-[var(--shadow-sm)] transition-[background-color,transform] hover:-translate-y-0.5 hover:bg-brand-strong"><Icon name="plus" className="size-4" /> Novo cliente</Link>}
           </div>
         </div>
       </section>

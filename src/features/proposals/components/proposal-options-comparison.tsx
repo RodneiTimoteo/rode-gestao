@@ -17,12 +17,13 @@ function ItemList({ items, emptyMessage }: { items: ProposalItem[]; emptyMessage
   </li>)}</ul>;
 }
 
-export function ProposalOptionsComparison({ options, commonItems, selectedOptionId, status, canApprove, selectAction, approveAction }: {
+export function ProposalOptionsComparison({ options, commonItems, selectedOptionId, status, canApprove, readOnly, selectAction, approveAction }: {
   options: ProposalOptionView[];
   commonItems: ProposalItem[];
   selectedOptionId: string | null;
   status: ProposalStatus;
   canApprove: boolean;
+  readOnly: boolean;
   selectAction: (optionId: string, state: ProposalActionState) => Promise<ProposalActionState>;
   approveAction: (optionId: string, state: ProposalActionState) => Promise<ProposalActionState>;
 }) {
@@ -30,7 +31,7 @@ export function ProposalOptionsComparison({ options, commonItems, selectedOption
   const [pending, startTransition] = useTransition();
   const [state, setState] = useState<ProposalActionState>(idleState);
   const [confirmation, setConfirmation] = useState<{ type: "select" | "approve"; option: ProposalOptionView } | null>(null);
-  const selectionAllowed = status === "sent" || status === "negotiating";
+  const selectionAllowed = !readOnly && (status === "sent" || status === "negotiating");
 
   const runConfirmedAction = () => {
     if (!confirmation) return;

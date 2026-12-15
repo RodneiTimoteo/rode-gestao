@@ -59,6 +59,19 @@ describe("rotas de anexos com integrações mockadas", () => {
     assert.match((await invalid.json()).message, /assinatura PDF/);
   });
 
+  it("rejeita upload direto de viewer antes de consultar ou gravar dados", async () => {
+    let databaseCalls = 0;
+    currentContext = {
+      status: "ready", user: { id: attachmentId }, organization: { id: proposalId, role: "viewer" },
+      supabase: { from: () => { databaseCalls++; return selectQuery({ data: null, error: null }); } },
+    };
+    const { POST } = await import("./[proposalId]/attachments/route.ts");
+    const response = await POST(postRequest(pdfFile()), { params: Promise.resolve({ proposalId }) });
+    assert.equal(response.status, 403);
+    assert.equal(databaseCalls, 0);
+    assert.match((await response.json()).message, /somente para leitura/);
+  });
+
   it("bloqueia member ao substituir PDF enviado por outro usuário", async () => {
     const otherUser = "00000003-0000-4000-8000-000000000000";
     let table = "";

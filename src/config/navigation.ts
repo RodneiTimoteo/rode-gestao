@@ -16,3 +16,8 @@ export const secondaryNavigation: NavigationItem[] = [
 ];
 
 export const allNavigation = [...primaryNavigation, ...secondaryNavigation];
+
+const viewerRoutes = new Set(["/dashboard", "/clientes", "/projetos", "/propostas"]);
+
+export const viewerPrimaryNavigation = primaryNavigation.filter((item) => viewerRoutes.has(item.href));
+export const viewerSecondaryNavigation: NavigationItem[] = [];

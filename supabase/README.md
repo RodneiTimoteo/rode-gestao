@@ -8,6 +8,7 @@ Esta pasta contém somente a primeira camada persistente do produto. Ela não cr
 - `migrations/202610080003_services_and_proposals.sql`: catálogo, propostas, itens, metadados de documentos, eventos e aprovação idempotente.
 - `migrations/202610080004_proposal_storage.sql`: bucket privado e políticas de objetos para PDFs de propostas.
 - `migrations/202610080005_project_templates_and_projects.sql`: templates, projetos, etapas e tarefas.
+- `migrations/202612150012_add_viewer_read_only_role.sql`: papel `viewer`, leitura multi-tenant e bloqueio de mutações/RPCs/Storage.
 - `bootstrap/202610080002_bootstrap_rode.sql.template`: modelo deliberadamente não executável para criar a organização RODE e indicar um owner Auth já existente.
 - `tests/database/rls_multi_tenant.test.sql`: testes pgTAP transacionais de isolamento e permissões.
 - `tests/database/proposals_projects_rls.test.sql`: testes pgTAP da etapa 4A.
@@ -17,7 +18,7 @@ Esta pasta contém somente a primeira camada persistente do produto. Ela não cr
 
 - `organizations`: tenant e estado operacional.
 - `profiles`: extensão básica de `auth.users`; o próprio usuário altera apenas seu perfil.
-- `organization_members`: associação usuário–organização, com `owner`, `admin` ou `member` e estado `invited`, `active` ou `suspended`.
+- `organization_members`: associação usuário–organização, com `owner`, `admin`, `member` ou `viewer` e estado `invited`, `active` ou `suspended`.
 - `clients`: cliente/lead pertencente a uma organização.
 - `pipeline_stages`: etapas comerciais configuráveis por organização.
 - `opportunities`: negociação ligada a cliente e etapa da mesma organização.
@@ -35,12 +36,14 @@ As referências multiempresa usam FKs compostas que incluem `organization_id`. A
 | Clientes e oportunidades | membro ativo | membro ativo | owner/admin |
 | Etapas do pipeline | membro ativo | owner/admin | owner/admin |
 | Atividades | membro ativo | autor; admin também pode alterar | owner/admin |
+| Demonstração (`viewer`) | leitura da própria organização | nenhuma | nenhuma |
 
 Não existem grants para `anon`. A role `authenticated` recebe somente os comandos que têm políticas correspondentes. Não há política de `INSERT` em `organizations`, nem caminho público para criar tenants ou o primeiro owner.
 
 ## Decisões de segurança
 
 - A autorização deriva de `auth.uid()` e do vínculo ativo armazenado no banco; `organization_id` e papel enviados pelo navegador não concedem acesso.
+- Leitura e escrita usam helpers separados: `can_view_org` inclui `viewer`, enquanto mutações preservam somente `owner`, `admin` e `member`. Isso também protege RPCs `SECURITY DEFINER` e uploads privados.
 - Organizações `suspended` ou `inactive` deixam de autorizar acesso. O campo `status` não tem grant de atualização pela Data API e fica reservado à operação confiável da plataforma.
 - Funções `SECURITY DEFINER` existem apenas para consultar associação sem recursão de RLS e para validar o último owner. Elas ficam no schema `private`, têm `search_path` vazio, nomes totalmente qualificados e execução revogada de `public`/`anon`.
 - `organization_id`, identidade do vínculo e campos de autoria são imutáveis por triggers.

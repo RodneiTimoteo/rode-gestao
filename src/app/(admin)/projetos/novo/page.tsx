@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Icon } from "@/components/ui/icon";
 import { PageHeader } from "@/components/ui/page-header";
 import { NoOrganizationState } from "@/features/crm/components/no-organization-state";
@@ -16,6 +16,7 @@ export const metadata: Metadata = { title: "Novo projeto" };
 export default async function NewProjectPage({ searchParams }: { searchParams: Promise<{ proposal?: string | string[] }> }) {
   const context = await getCrmContext();
   if (context.status !== "ready") return <NoOrganizationState />;
+  if (context.organization.role === "viewer") redirect("/projetos");
   const params = await searchParams;
   const requestedProposal = Array.isArray(params.proposal) ? params.proposal[0] : params.proposal;
   if (requestedProposal && !isUuid(requestedProposal)) notFound();

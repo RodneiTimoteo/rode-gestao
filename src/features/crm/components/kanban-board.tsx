@@ -6,7 +6,7 @@ import type { ActionState, KanbanOpportunity, PipelineStage } from "@/features/c
 
 type MoveAction = (opportunityId: string, state: ActionState, payload: FormData) => Promise<ActionState>;
 
-function OpportunityCard({ opportunity, stages, moveAction }: { opportunity: KanbanOpportunity; stages: PipelineStage[]; moveAction: MoveAction }) {
+function OpportunityCard({ opportunity, stages, moveAction, readOnly }: { opportunity: KanbanOpportunity; stages: PipelineStage[]; moveAction: MoveAction; readOnly: boolean }) {
   const action = moveAction.bind(null, opportunity.id);
   return (
     <article className="rounded-2xl border border-line/80 bg-surface p-4 shadow-[var(--shadow-sm)] transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-brand/30 hover:shadow-[var(--shadow-md)]">
@@ -15,12 +15,12 @@ function OpportunityCard({ opportunity, stages, moveAction }: { opportunity: Kan
       <p className="mt-3 text-sm text-muted">{formatCurrency(opportunity.estimated_value)}</p>
       <div className="mt-3 flex items-center justify-between gap-2 text-xs text-subtle"><span>{opportunity.ownerName ?? "Sem responsável"}</span><span>{formatDate(opportunity.expected_close_date)}</span></div>
       {opportunity.outcome === "lost" && opportunity.lost_reason && <p className="mt-3 line-clamp-2 rounded-lg bg-danger-soft px-2.5 py-2 text-xs text-danger">{opportunity.lost_reason}</p>}
-      <OpportunityStageForm action={action} stages={stages} currentStageId={opportunity.pipeline_stage_id} />
+      {!readOnly && <OpportunityStageForm action={action} stages={stages} currentStageId={opportunity.pipeline_stage_id} />}
     </article>
   );
 }
 
-export function KanbanBoard({ opportunities, stages, moveAction, view }: { opportunities: KanbanOpportunity[]; stages: PipelineStage[]; moveAction: MoveAction; view: "board" | "list" }) {
+export function KanbanBoard({ opportunities, stages, moveAction, view, readOnly }: { opportunities: KanbanOpportunity[]; stages: PipelineStage[]; moveAction: MoveAction; view: "board" | "list"; readOnly: boolean }) {
   if (!stages.length) return <div className="rounded-2xl border border-warning/20 bg-warning-soft p-6 text-sm text-warning">Nenhuma etapa ativa foi configurada para esta organização.</div>;
 
   if (view === "list") {
@@ -49,7 +49,7 @@ export function KanbanBoard({ opportunities, stages, moveAction, view }: { oppor
           return (
             <section key={stage.id} aria-labelledby={`stage-${stage.id}`} className="glass-panel rounded-[22px] p-3">
               <header className="mb-3 flex items-start justify-between gap-3 px-1"><div><h2 id={`stage-${stage.id}`} className="text-sm font-semibold text-strong">{stage.name}</h2><p className="mt-1 text-xs text-subtle">{formatCurrency(total)}</p></div><span className="rounded-full bg-surface px-2 py-1 text-xs font-semibold text-muted">{items.length}</span></header>
-              <div className="space-y-3">{items.length ? items.map((opportunity) => <OpportunityCard key={opportunity.id} opportunity={opportunity} stages={stages} moveAction={moveAction} />) : <p className="rounded-2xl border border-dashed border-line bg-surface/65 px-4 py-8 text-center text-xs text-subtle">Nenhuma oportunidade</p>}</div>
+              <div className="space-y-3">{items.length ? items.map((opportunity) => <OpportunityCard key={opportunity.id} opportunity={opportunity} stages={stages} moveAction={moveAction} readOnly={readOnly} />) : <p className="rounded-2xl border border-dashed border-line bg-surface/65 px-4 py-8 text-center text-xs text-subtle">Nenhuma oportunidade</p>}</div>
             </section>
           );
         })}

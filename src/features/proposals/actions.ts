@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { PostgrestError } from "@supabase/supabase-js";
 import { getCrmContext } from "@/features/crm/server/context";
+import { canMutateOrganization, READ_ONLY_MESSAGE } from "@/features/crm/permissions";
 import { isUuid } from "@/features/crm/validation";
 import type { ProposalActionState, ProposalStatus } from "@/features/proposals/types";
 import { canTransitionProposal, parseProposalInput, parseProposalOptionsInput } from "@/features/proposals/validation";
@@ -100,6 +101,7 @@ async function proposalContext(): Promise<
   const context = await getCrmContext();
   if (context.status === "unauthenticated") redirect("/login");
   if (context.status !== "ready") return { ok: false, state: { status: "error", message: "Sua conta não possui uma organização ativa." } };
+  if (!canMutateOrganization(context.organization.role)) return { ok: false, state: { status: "error", message: READ_ONLY_MESSAGE } };
   return { ok: true, context };
 }
 

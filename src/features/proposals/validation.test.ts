@@ -149,4 +149,5 @@ test("limita substituição ao autor do documento ou administradores", () => {
   assert.equal(canReplaceAttachment("member", "user-a", "user-b"), false);
   assert.equal(canReplaceAttachment("admin", "user-a", "user-b"), true);
   assert.equal(canReplaceAttachment("owner", "user-a", "user-b"), true);
+  assert.equal(canReplaceAttachment("viewer", "user-a", "user-a"), false);
 });
