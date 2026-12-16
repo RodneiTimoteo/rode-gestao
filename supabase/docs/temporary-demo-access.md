@@ -2,15 +2,15 @@
 
 ## Estado desta etapa
 
-A migration `202612160013_temporary_demo_viewer_access.sql` instala somente a infraestrutura de autorização. Ela não habilita o recurso, não contém IDs da Demo, não cria usuários e não agenda tarefas.
+A migration `202612160013_temporary_demo_viewer_access.sql` instala somente a infraestrutura de autorização. Ela não habilita o recurso, não contém IDs da Demo, não cria usuários e não agenda tarefas. A interface de entrada pública está implementada, mas não é renderizada enquanto sua feature flag estiver desligada ou a configuração pública estiver incompleta.
 
 O acesso público continuará indisponível até que uma etapa posterior:
 
 1. aplique e revise a migration exclusivamente no projeto autorizado;
 2. configure a organização e a identidade operacional no banco Demo;
 3. habilite Anonymous Sign-In e CAPTCHA no Supabase Demo;
-4. implemente o botão de entrada na aplicação;
-5. ative explicitamente a configuração privada.
+4. configure as variáveis públicas no build da Hostinger;
+5. ative explicitamente a configuração privada e a feature flag.
 
 ## Modelo de autorização
 
@@ -150,9 +150,9 @@ A aplicação Node.js 22 deverá receber somente:
 - `NEXT_PUBLIC_SUPABASE_URL=https://grsfwsovrjcyxhjpgzcl.supabase.co`;
 - `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` da Demo;
 - site key pública do provedor CAPTCHA;
-- uma flag pública de interface para exibir o botão, se adotada.
+- `NEXT_PUBLIC_DEMO_ACCESS_ENABLED=true` para exibir o botão.
 
-Não é necessária chave administrativa para o fluxo de entrada. O navegador deverá:
+Não é necessária chave administrativa para o fluxo de entrada. A implementação em `src/features/auth`:
 
 1. obter token CAPTCHA;
 2. chamar `signInAnonymously({ options: { captchaToken } })`;
@@ -177,4 +177,5 @@ Em uma emergência, a primeira operação é definir `emergency_disabled = true`
 - A limpeza não reduz MAUs já contabilizados no ciclo.
 - Sem agendamento, contas expiradas permanecem armazenadas, embora percam acesso pelo RLS.
 - Concorrência é serializada pela constraint única; os testes exercitam reexecução e invariantes, mas não simulam carga distribuída.
-- O botão e a experiência de entrada pública pertencem a uma etapa posterior.
+- Variáveis `NEXT_PUBLIC_*` são fixadas no momento do build; alterações na Hostinger exigem novo build/deploy.
+- A interface permanece oculta até que Supabase Auth, CAPTCHA, banco e feature flag sejam ativados de forma coordenada.
