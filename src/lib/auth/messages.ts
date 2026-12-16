@@ -4,6 +4,11 @@ export function getFriendlyAuthError(error: unknown) {
   }
 
   const message = error.message.toLowerCase();
+  const code = "code" in error && typeof error.code === "string" ? error.code : "";
+
+  if (code === "captcha_failed" || message.includes("captcha")) {
+    return "A verificação de segurança expirou ou é inválida. Tente novamente.";
+  }
 
   if (message.includes("invalid login credentials")) {
     return "E-mail ou senha incorretos.";

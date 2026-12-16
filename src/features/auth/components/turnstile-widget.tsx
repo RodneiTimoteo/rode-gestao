@@ -20,6 +20,7 @@ type TurnstileWidgetProps = {
   onToken(token: string): void;
   onExpired(): void;
   onError(): void;
+  ariaLabel?: string;
 };
 
 function getTurnstileApi() {
@@ -27,7 +28,7 @@ function getTurnstileApi() {
 }
 
 export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidgetProps>(
-  function TurnstileWidget({ siteKey, onToken, onExpired, onError }, forwardedRef) {
+  function TurnstileWidget({ siteKey, onToken, onExpired, onError, ariaLabel = "Verificação de segurança da demonstração" }, forwardedRef) {
     const containerRef = useRef<HTMLDivElement>(null);
     const widgetIdRef = useRef<string | null>(null);
     const [scriptReady, setScriptReady] = useState(false);
@@ -71,13 +72,14 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
           id="cloudflare-turnstile"
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
           strategy="afterInteractive"
+          onLoad={() => setScriptReady(true)}
           onReady={() => setScriptReady(true)}
           onError={onError}
         />
         <div
           ref={containerRef}
           className="min-h-[65px] w-full overflow-hidden"
-          aria-label="Verificação de segurança da demonstração"
+          aria-label={ariaLabel}
         />
       </>
     );

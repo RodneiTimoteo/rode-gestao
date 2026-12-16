@@ -2,34 +2,66 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { Icon } from "@/components/ui/icon";
+import { consumeAuthCaptchaToken, signInWithPasswordCaptcha } from "@/features/auth/auth-captcha";
 import { PasswordField } from "@/features/auth/components/password-field";
+import { TurnstileWidget, type TurnstileWidgetHandle } from "@/features/auth/components/turnstile-widget";
 import { getFriendlyAuthError } from "@/lib/auth/messages";
 import { createClient } from "@/lib/supabase/client";
 
-export function LoginForm({ nextPath, initialMessage, initialError }: { nextPath: string; initialMessage?: string; initialError?: string }) {
+export function LoginForm({ nextPath, initialMessage, initialError, captchaSiteKey }: { nextPath: string; initialMessage?: string; initialError?: string; captchaSiteKey?: string }) {
   const router = useRouter();
+  const captchaRequired = Boolean(captchaSiteKey);
+  const captchaRef = useRef<TurnstileWidgetHandle>(null);
+  const captchaTokenRef = useRef("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(initialError ?? "");
+  const [captchaError, setCaptchaError] = useState("");
+
+  const handleCaptchaToken = useCallback((token: string) => {
+    captchaTokenRef.current = token;
+    setCaptchaError("");
+  }, []);
+
+  const handleCaptchaExpired = useCallback(() => {
+    captchaTokenRef.current = "";
+    setCaptchaError("A verificação de segurança expirou. Conclua-a novamente.");
+  }, []);
+
+  const handleCaptchaError = useCallback(() => {
+    captchaTokenRef.current = "";
+    setCaptchaError("Não foi possível concluir a verificação de segurança. Tente novamente.");
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const captcha = consumeAuthCaptchaToken(captchaRequired, captchaTokenRef);
+    if (!captcha.ok) {
+      setCaptchaError("Conclua a verificação de segurança antes de entrar.");
+      return;
+    }
+
     setLoading(true);
     setError("");
+    setCaptchaError("");
     const formData = new FormData(event.currentTarget);
 
     try {
       const supabase = createClient();
-      const { error: signInError } = await supabase.auth.signInWithPassword({
-        email: String(formData.get("email") ?? "").trim(),
-        password: String(formData.get("password") ?? ""),
-      });
+      const { error: signInError } = await signInWithPasswordCaptcha(
+        supabase,
+        String(formData.get("email") ?? "").trim(),
+        String(formData.get("password") ?? ""),
+        captcha.options,
+      );
       if (signInError) throw signInError;
       router.replace(nextPath);
       router.refresh();
     } catch (authError) {
       setError(getFriendlyAuthError(authError));
+    } finally {
+      if (captchaRequired) captchaRef.current?.reset();
       setLoading(false);
     }
   }
@@ -59,6 +91,20 @@ export function LoginForm({ nextPath, initialMessage, initialError }: { nextPath
       </div>
 
       <PasswordField describedBy={feedbackId} invalid={Boolean(error)} />
+
+      {captchaSiteKey && (
+        <div className="space-y-2">
+          <TurnstileWidget
+            ref={captchaRef}
+            siteKey={captchaSiteKey}
+            onToken={handleCaptchaToken}
+            onExpired={handleCaptchaExpired}
+            onError={handleCaptchaError}
+            ariaLabel="Verificação de segurança do acesso administrativo"
+          />
+          {captchaError && <p role="alert" className="text-sm leading-6 text-danger">{captchaError}</p>}
+        </div>
+      )}
 
       <div className="flex justify-end">
         <Link href="/recuperar-senha" className="rounded-md text-sm font-medium text-brand underline-offset-4 hover:underline">Esqueci minha senha</Link>
