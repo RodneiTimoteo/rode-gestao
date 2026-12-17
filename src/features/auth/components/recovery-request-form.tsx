@@ -32,6 +32,11 @@ export function RecoveryRequestForm({ captchaSiteKey }: { captchaSiteKey?: strin
     setCaptchaError("Não foi possível concluir a verificação de segurança. Tente novamente.");
   }, []);
 
+  const handleCaptchaTimeout = useCallback(() => {
+    captchaTokenRef.current = "";
+    setCaptchaError("A verificação de segurança atingiu o tempo limite. Conclua-a novamente.");
+  }, []);
+
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const captcha = consumeAuthCaptchaToken(captchaRequired, captchaTokenRef);
@@ -87,6 +92,7 @@ export function RecoveryRequestForm({ captchaSiteKey }: { captchaSiteKey?: strin
             siteKey={captchaSiteKey}
             onToken={handleCaptchaToken}
             onExpired={handleCaptchaExpired}
+            onTimeout={handleCaptchaTimeout}
             onError={handleCaptchaError}
             ariaLabel="Verificação de segurança da recuperação de senha"
           />

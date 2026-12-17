@@ -123,7 +123,11 @@ describe("integração CAPTCHA dos formulários", () => {
       "utf8",
     );
 
-    assert.match(widget, /onLoad=\{\(\) => setScriptReady\(true\)\}/);
-    assert.match(widget, /onReady=\{\(\) => setScriptReady\(true\)\}/);
+    assert.match(widget, /onLoad=\{announceScriptReady\}/);
+    assert.match(widget, /onReady=\{announceScriptReady\}/);
+    assert.match(widget, /TURNSTILE_READY_EVENT/);
+    assert.match(widget, /onTimeout/);
+    assert.match(widget, /Verificação de segurança concluída/);
+    assert.doesNotMatch(widget, /console\.(?:log|info|debug)/);
   });
 });

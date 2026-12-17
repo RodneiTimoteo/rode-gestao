@@ -46,6 +46,14 @@ export function DemoAccessPanel({
     });
   }, []);
 
+  const handleTurnstileTimeout = useCallback(() => {
+    setCaptchaToken("");
+    setFeedback({
+      kind: "error",
+      message: "A verificação de segurança atingiu o tempo limite. Conclua-a novamente.",
+    });
+  }, []);
+
   function resetCaptcha() {
     setCaptchaToken("");
     turnstileRef.current?.reset();
@@ -109,6 +117,7 @@ export function DemoAccessPanel({
             siteKey={turnstileSiteKey}
             onToken={handleToken}
             onExpired={handleExpired}
+            onTimeout={handleTurnstileTimeout}
             onError={handleTurnstileError}
           />
         </div>

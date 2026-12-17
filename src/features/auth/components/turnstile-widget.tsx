@@ -2,12 +2,11 @@
 
 import Script from "next/script";
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-
-type TurnstileApi = {
-  render(container: HTMLElement, options: Record<string, unknown>): string;
-  remove(widgetId: string): void;
-  reset(widgetId: string): void;
-};
+import {
+  createTurnstileWidgetController,
+  type TurnstileApi,
+  type TurnstileWidgetController,
+} from "@/features/auth/turnstile-lifecycle";
 
 type TurnstileWindow = Window & { turnstile?: TurnstileApi };
 
@@ -19,52 +18,91 @@ type TurnstileWidgetProps = {
   siteKey: string;
   onToken(token: string): void;
   onExpired(): void;
+  onTimeout(): void;
   onError(): void;
   ariaLabel?: string;
 };
+
+const TURNSTILE_READY_EVENT = "rode:turnstile-ready";
+const TURNSTILE_SCRIPT_ERROR_EVENT = "rode:turnstile-script-error";
 
 function getTurnstileApi() {
   return (window as TurnstileWindow).turnstile;
 }
 
 export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidgetProps>(
-  function TurnstileWidget({ siteKey, onToken, onExpired, onError, ariaLabel = "Verificação de segurança da demonstração" }, forwardedRef) {
+  function TurnstileWidget({ siteKey, onToken, onExpired, onTimeout, onError, ariaLabel = "Verificação de segurança da demonstração" }, forwardedRef) {
     const containerRef = useRef<HTMLDivElement>(null);
-    const widgetIdRef = useRef<string | null>(null);
-    const [scriptReady, setScriptReady] = useState(false);
+    const controllerRef = useRef<TurnstileWidgetController | null>(null);
+    const callbacksRef = useRef({ onToken, onExpired, onTimeout, onError });
+    const [verified, setVerified] = useState(false);
+    callbacksRef.current = { onToken, onExpired, onTimeout, onError };
 
-    const renderWidget = useCallback(() => {
-      const api = getTurnstileApi();
-      if (!api || !containerRef.current || widgetIdRef.current) return;
+    const handleToken = useCallback((token: string) => {
+      const normalizedToken = token.trim();
+      if (!normalizedToken) {
+        setVerified(false);
+        callbacksRef.current.onError();
+        return;
+      }
+      setVerified(true);
+      callbacksRef.current.onToken(normalizedToken);
+    }, []);
 
-      widgetIdRef.current = api.render(containerRef.current, {
-        sitekey: siteKey,
-        callback: onToken,
-        "expired-callback": onExpired,
-        "error-callback": onError,
-        appearance: "interaction-only",
-        retry: "auto",
-        size: "flexible",
-        theme: "auto",
-      });
-    }, [onError, onExpired, onToken, siteKey]);
+    const handleExpired = useCallback(() => {
+      setVerified(false);
+      callbacksRef.current.onExpired();
+    }, []);
+
+    const handleTimeout = useCallback(() => {
+      setVerified(false);
+      callbacksRef.current.onTimeout();
+    }, []);
+
+    const handleError = useCallback(() => {
+      setVerified(false);
+      callbacksRef.current.onError();
+    }, []);
 
     useEffect(() => {
-      if (scriptReady) renderWidget();
-    }, [renderWidget, scriptReady]);
+      const container = containerRef.current;
+      if (!container) return;
 
-    useEffect(() => () => {
-      const api = getTurnstileApi();
-      if (api && widgetIdRef.current) api.remove(widgetIdRef.current);
-      widgetIdRef.current = null;
-    }, []);
+      const controller = createTurnstileWidgetController(container, siteKey, {
+        onToken: handleToken,
+        onExpired: handleExpired,
+        onTimeout: handleTimeout,
+        onError: handleError,
+      });
+      controllerRef.current = controller;
+
+      const renderWidget = () => controller.render(getTurnstileApi());
+      window.addEventListener(TURNSTILE_READY_EVENT, renderWidget);
+      window.addEventListener(TURNSTILE_SCRIPT_ERROR_EVENT, handleError);
+      renderWidget();
+
+      return () => {
+        window.removeEventListener(TURNSTILE_READY_EVENT, renderWidget);
+        window.removeEventListener(TURNSTILE_SCRIPT_ERROR_EVENT, handleError);
+        controller.remove(getTurnstileApi());
+        if (controllerRef.current === controller) controllerRef.current = null;
+      };
+    }, [handleError, handleExpired, handleTimeout, handleToken, siteKey]);
 
     useImperativeHandle(forwardedRef, () => ({
       reset() {
-        const api = getTurnstileApi();
-        if (api && widgetIdRef.current) api.reset(widgetIdRef.current);
+        setVerified(false);
+        controllerRef.current?.reset(getTurnstileApi());
       },
     }), []);
+
+    function announceScriptReady() {
+      window.dispatchEvent(new Event(TURNSTILE_READY_EVENT));
+    }
+
+    function announceScriptError() {
+      window.dispatchEvent(new Event(TURNSTILE_SCRIPT_ERROR_EVENT));
+    }
 
     return (
       <>
@@ -72,15 +110,20 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
           id="cloudflare-turnstile"
           src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit"
           strategy="afterInteractive"
-          onLoad={() => setScriptReady(true)}
-          onReady={() => setScriptReady(true)}
-          onError={onError}
+          onLoad={announceScriptReady}
+          onReady={announceScriptReady}
+          onError={announceScriptError}
         />
         <div
           ref={containerRef}
           className="min-h-[65px] w-full overflow-hidden"
           aria-label={ariaLabel}
         />
+        {verified && (
+          <p role="status" aria-live="polite" className="mt-2 text-xs leading-5 text-positive">
+            Verificação de segurança concluída.
+          </p>
+        )}
       </>
     );
   },
