@@ -1,22 +1,39 @@
 export const DEMO_SUPABASE_URL = "https://grsfwsovrjcyxhjpgzcl.supabase.co";
 
-export type DemoAccessEnvironment = {
-  enabled?: string;
+export type DemoAuthenticationEnvironment = {
+  accessEnabled?: string;
+  captchaEnabled?: string;
   supabaseUrl?: string;
   turnstileSiteKey?: string;
 };
 
-export type DemoAccessConfiguration =
+export type DemoCaptchaConfiguration =
   | { enabled: true; turnstileSiteKey: string }
   | {
       enabled: false;
       reason: "flag_disabled" | "supabase_url_mismatch" | "turnstile_site_key_missing";
     };
 
-export function resolveDemoAccessConfiguration(
-  environment: DemoAccessEnvironment,
-): DemoAccessConfiguration {
-  if (environment.enabled !== "true") {
+export type DemoAccessConfiguration =
+  | { enabled: true; turnstileSiteKey: string }
+  | {
+      enabled: false;
+      reason:
+        | "flag_disabled"
+        | "captcha_disabled"
+        | "supabase_url_mismatch"
+        | "turnstile_site_key_missing";
+    };
+
+export type DemoAuthenticationConfiguration = {
+  captcha: DemoCaptchaConfiguration;
+  access: DemoAccessConfiguration;
+};
+
+export function resolveDemoCaptchaConfiguration(
+  environment: DemoAuthenticationEnvironment,
+): DemoCaptchaConfiguration {
+  if (environment.captchaEnabled !== "true") {
     return { enabled: false, reason: "flag_disabled" };
   }
 
@@ -32,9 +49,42 @@ export function resolveDemoAccessConfiguration(
   return { enabled: true, turnstileSiteKey };
 }
 
-export function getDemoAccessConfiguration(): DemoAccessConfiguration {
-  return resolveDemoAccessConfiguration({
-    enabled: process.env.NEXT_PUBLIC_DEMO_ACCESS_ENABLED,
+export function resolveDemoAccessConfiguration(
+  environment: DemoAuthenticationEnvironment,
+): DemoAccessConfiguration {
+  if (environment.accessEnabled !== "true") {
+    return { enabled: false, reason: "flag_disabled" };
+  }
+
+  if (environment.supabaseUrl !== DEMO_SUPABASE_URL) {
+    return { enabled: false, reason: "supabase_url_mismatch" };
+  }
+
+  if (environment.captchaEnabled !== "true") {
+    return { enabled: false, reason: "captcha_disabled" };
+  }
+
+  const turnstileSiteKey = environment.turnstileSiteKey?.trim();
+  if (!turnstileSiteKey) {
+    return { enabled: false, reason: "turnstile_site_key_missing" };
+  }
+
+  return { enabled: true, turnstileSiteKey };
+}
+
+export function resolveDemoAuthenticationConfiguration(
+  environment: DemoAuthenticationEnvironment,
+): DemoAuthenticationConfiguration {
+  return {
+    captcha: resolveDemoCaptchaConfiguration(environment),
+    access: resolveDemoAccessConfiguration(environment),
+  };
+}
+
+export function getDemoAuthenticationConfiguration(): DemoAuthenticationConfiguration {
+  return resolveDemoAuthenticationConfiguration({
+    accessEnabled: process.env.NEXT_PUBLIC_DEMO_ACCESS_ENABLED,
+    captchaEnabled: process.env.NEXT_PUBLIC_DEMO_CAPTCHA_ENABLED,
     supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL,
     turnstileSiteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
   });

@@ -5,7 +5,7 @@ import { describe, it } from "node:test";
 import {
   DEMO_SUPABASE_URL,
   type DemoAccessClient,
-  resolveDemoAccessConfiguration,
+  resolveDemoAuthenticationConfiguration,
   startDemoAccess,
 } from "./demo-access.ts";
 import { sanitizeNextPath } from "../../lib/auth/paths.ts";
@@ -71,41 +71,80 @@ function createMockClient(options: MockOptions = {}) {
 }
 
 describe("configuração do acesso público à Demo", () => {
-  it("permanece desabilitada por padrão", () => {
-    assert.deepEqual(resolveDemoAccessConfiguration({
+  it("mantém CAPTCHA e acesso público desabilitados por padrão", () => {
+    assert.deepEqual(resolveDemoAuthenticationConfiguration({
       supabaseUrl: DEMO_SUPABASE_URL,
       turnstileSiteKey: "site-key",
-    }), { enabled: false, reason: "flag_disabled" });
+    }), {
+      captcha: { enabled: false, reason: "flag_disabled" },
+      access: { enabled: false, reason: "flag_disabled" },
+    });
   });
 
-  it("bloqueia a flag quando a URL não é exatamente a Demo", () => {
-    assert.deepEqual(resolveDemoAccessConfiguration({
-      enabled: "true",
-      supabaseUrl: "https://nfyruijcvzgyszrfgvck.supabase.co",
-      turnstileSiteKey: "site-key",
-    }), { enabled: false, reason: "supabase_url_mismatch" });
-
-    assert.deepEqual(resolveDemoAccessConfiguration({
-      enabled: "true",
-      supabaseUrl: `${DEMO_SUPABASE_URL}/`,
-      turnstileSiteKey: "site-key",
-    }), { enabled: false, reason: "supabase_url_mismatch" });
-  });
-
-  it("exige a site key pública do Turnstile", () => {
-    assert.deepEqual(resolveDemoAccessConfiguration({
-      enabled: "true",
+  it("protege apenas os fluxos tradicionais quando somente o CAPTCHA está ativo", () => {
+    assert.deepEqual(resolveDemoAuthenticationConfiguration({
+      captchaEnabled: "true",
+      accessEnabled: "false",
       supabaseUrl: DEMO_SUPABASE_URL,
-      turnstileSiteKey: "   ",
-    }), { enabled: false, reason: "turnstile_site_key_missing" });
+      turnstileSiteKey: "site-key",
+    }), {
+      captcha: { enabled: true, turnstileSiteKey: "site-key" },
+      access: { enabled: false, reason: "flag_disabled" },
+    });
   });
 
-  it("habilita somente com flag, URL exata e Turnstile completos", () => {
-    assert.deepEqual(resolveDemoAccessConfiguration({
-      enabled: "true",
+  it("habilita CAPTCHA e acesso público somente quando ambos estão ativos", () => {
+    assert.deepEqual(resolveDemoAuthenticationConfiguration({
+      captchaEnabled: "true",
+      accessEnabled: "true",
       supabaseUrl: DEMO_SUPABASE_URL,
       turnstileSiteKey: "  public-site-key  ",
-    }), { enabled: true, turnstileSiteKey: "public-site-key" });
+    }), {
+      captcha: { enabled: true, turnstileSiteKey: "public-site-key" },
+      access: { enabled: true, turnstileSiteKey: "public-site-key" },
+    });
+  });
+
+  it("falha de forma segura quando o acesso público é solicitado sem CAPTCHA", () => {
+    assert.deepEqual(resolveDemoAuthenticationConfiguration({
+      captchaEnabled: "false",
+      accessEnabled: "true",
+      supabaseUrl: DEMO_SUPABASE_URL,
+      turnstileSiteKey: "site-key",
+    }), {
+      captcha: { enabled: false, reason: "flag_disabled" },
+      access: { enabled: false, reason: "captcha_disabled" },
+    });
+  });
+
+  it("bloqueia todas as funções exclusivas quando a URL não é exatamente a Demo", () => {
+    for (const supabaseUrl of [
+      "https://nfyruijcvzgyszrfgvck.supabase.co",
+      "https://arzlwrqqhcposnuxajmm.supabase.co",
+      `${DEMO_SUPABASE_URL}/`,
+    ]) {
+      assert.deepEqual(resolveDemoAuthenticationConfiguration({
+        captchaEnabled: "true",
+        accessEnabled: "true",
+        supabaseUrl,
+        turnstileSiteKey: "site-key",
+      }), {
+        captcha: { enabled: false, reason: "supabase_url_mismatch" },
+        access: { enabled: false, reason: "supabase_url_mismatch" },
+      });
+    }
+  });
+
+  it("bloqueia ambas as funções quando a site key está ausente", () => {
+    assert.deepEqual(resolveDemoAuthenticationConfiguration({
+      captchaEnabled: "true",
+      accessEnabled: "true",
+      supabaseUrl: DEMO_SUPABASE_URL,
+      turnstileSiteKey: "   ",
+    }), {
+      captcha: { enabled: false, reason: "turnstile_site_key_missing" },
+      access: { enabled: false, reason: "turnstile_site_key_missing" },
+    });
   });
 });
 
@@ -188,7 +227,7 @@ describe("integração da página de login", () => {
     const turnstile = await readFile(join(root, "src/features/auth/components/turnstile-widget.tsx"), "utf8");
 
     assert.match(page, /<LoginForm/);
-    assert.match(page, /demoAccess\.enabled &&/);
+    assert.match(page, /demoAuthentication\.access\.enabled &&/);
     assert.match(panel, /Explorar demonstração/);
     assert.match(panel, /aria-live="polite"/);
     assert.match(panel, /aria-busy=\{pending\}/);

@@ -110,8 +110,9 @@ describe("integração CAPTCHA dos formulários", () => {
     const recoveryPage = await readFile(join(root, "src/app/(auth)/recuperar-senha/page.tsx"), "utf8");
     const anonymousFlow = await readFile(join(root, "src/features/auth/demo-access.ts"), "utf8");
 
-    assert.match(loginPage, /captchaSiteKey=\{demoAccess\.enabled/);
-    assert.match(recoveryPage, /captchaSiteKey=\{demoAccess\.enabled/);
+    assert.match(loginPage, /captchaSiteKey=\{demoAuthentication\.captcha\.enabled/);
+    assert.match(recoveryPage, /captchaSiteKey=\{demoAuthentication\.captcha\.enabled/);
+    assert.match(loginPage, /demoAuthentication\.access\.enabled/);
     assert.match(anonymousFlow, /signInAnonymously/);
     assert.match(anonymousFlow, /claim_demo_viewer_access/);
   });
