@@ -8,6 +8,10 @@ import {
   resolveDemoAuthenticationConfiguration,
   startDemoAccess,
 } from "./demo-access.ts";
+import {
+  getDemoVerificationPresentation,
+  isDemoAccessButtonDisabled,
+} from "./demo-access-panel-state.ts";
 import { sanitizeNextPath } from "../../lib/auth/paths.ts";
 
 type MockOptions = {
@@ -213,6 +217,36 @@ describe("concessão de acesso anônimo", () => {
   });
 });
 
+describe("experiência da verificação no acesso público", () => {
+  it("mantém o botão bloqueado enquanto a verificação está em andamento", () => {
+    assert.deepEqual(getDemoVerificationPresentation("pending"), {
+      kind: "pending",
+      message: "Verificação de segurança em andamento...",
+      retryable: false,
+    });
+    assert.equal(isDemoAccessButtonDisabled("pending", false), true);
+  });
+
+  it("habilita o botão somente após receber token válido", () => {
+    assert.deepEqual(getDemoVerificationPresentation("verified"), {
+      kind: "success",
+      message: "Verificação de segurança concluída.",
+      retryable: false,
+    });
+    assert.equal(isDemoAccessButtonDisabled("verified", false), false);
+    assert.equal(isDemoAccessButtonDisabled("verified", true), true);
+  });
+
+  it("bloqueia o botão e oferece nova tentativa após expiração, timeout ou erro", () => {
+    for (const state of ["expired", "timeout", "error"] as const) {
+      const presentation = getDemoVerificationPresentation(state);
+      assert.equal(presentation.kind, "error");
+      assert.equal(presentation.retryable, true);
+      assert.equal(isDemoAccessButtonDisabled(state, false), true);
+    }
+  });
+});
+
 describe("integração da página de login", () => {
   it("mantém redirecionamentos internos seguros", () => {
     assert.equal(sanitizeNextPath("/projetos"), "/projetos");
@@ -231,6 +265,10 @@ describe("integração da página de login", () => {
     assert.match(panel, /Explorar demonstração/);
     assert.match(panel, /aria-live="polite"/);
     assert.match(panel, /aria-busy=\{pending\}/);
+    assert.match(panel, /disabled=\{buttonDisabled\}/);
+    assert.match(panel, /showVerificationStatus=\{false\}/);
+    assert.match(panel, /Tentar novamente/);
+    assert.match(panel, /resetStarted \? "pending" : "error"/);
     assert.match(panel, /type="button"/);
     assert.match(panel, /sm:p-5/);
     assert.match(turnstile, /onExpired/);

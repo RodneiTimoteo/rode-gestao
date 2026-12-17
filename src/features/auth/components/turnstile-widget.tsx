@@ -11,7 +11,7 @@ import {
 type TurnstileWindow = Window & { turnstile?: TurnstileApi };
 
 export type TurnstileWidgetHandle = {
-  reset(): void;
+  reset(): boolean;
 };
 
 type TurnstileWidgetProps = {
@@ -21,6 +21,7 @@ type TurnstileWidgetProps = {
   onTimeout(): void;
   onError(): void;
   ariaLabel?: string;
+  showVerificationStatus?: boolean;
 };
 
 const TURNSTILE_READY_EVENT = "rode:turnstile-ready";
@@ -31,7 +32,7 @@ function getTurnstileApi() {
 }
 
 export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidgetProps>(
-  function TurnstileWidget({ siteKey, onToken, onExpired, onTimeout, onError, ariaLabel = "Verificação de segurança da demonstração" }, forwardedRef) {
+  function TurnstileWidget({ siteKey, onToken, onExpired, onTimeout, onError, ariaLabel = "Verificação de segurança da demonstração", showVerificationStatus = true }, forwardedRef) {
     const containerRef = useRef<HTMLDivElement>(null);
     const controllerRef = useRef<TurnstileWidgetController | null>(null);
     const callbacksRef = useRef({ onToken, onExpired, onTimeout, onError });
@@ -92,7 +93,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
     useImperativeHandle(forwardedRef, () => ({
       reset() {
         setVerified(false);
-        controllerRef.current?.reset(getTurnstileApi());
+        return controllerRef.current?.reset(getTurnstileApi()) ?? false;
       },
     }), []);
 
@@ -119,7 +120,7 @@ export const TurnstileWidget = forwardRef<TurnstileWidgetHandle, TurnstileWidget
           className="min-h-[65px] w-full overflow-hidden"
           aria-label={ariaLabel}
         />
-        {verified && (
+        {showVerificationStatus && verified && (
           <p role="status" aria-live="polite" className="mt-2 text-xs leading-5 text-positive">
             Verificação de segurança concluída.
           </p>
